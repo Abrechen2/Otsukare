@@ -1,7 +1,14 @@
 # Changelog
 
-All notable changes to Toki are documented here. The format follows
+All notable changes to Otsukare are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [1.0.4] - Unreleased
+
+### Changed
+
+- The app is now called **Otsukare**. Your data stays where it is; backups made
+  earlier can still be restored.
 
 ## [1.0] - Unreleased
 
@@ -168,9 +175,9 @@ the previous build.
 - Book a workday with one tap.
 
 ### 202610211747 (2026-10-21)
-- App icon with the kanji 時.
+- App icon with the kanji 乙.
 
 ### 202610211746 (2026-10-21)
 - First build: overtime and vacation account, quick vacation booking, myTime import.
 
-[1.0]: https://github.com/Abrechen2/Toki/commits/main
+[1.0]: https://github.com/Abrechen2/Otsukare/commits/main

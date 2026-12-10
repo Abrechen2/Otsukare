@@ -1,17 +1,17 @@
-# Contributing to Toki
+# Contributing to Otsukare
 
 Thanks for helping. Bug reports, ideas and pull requests are welcome.
 
 ## Before you open a pull request
 
-- Keep rules in `Packages/TokiCore` and cover them with tests (`swift test`).
+- Keep rules in `Packages/OtsukareCore` and cover them with tests (`swift test`).
 - New user-facing text: German first, with the English translation in the same
-  change (`Toki/Localizable.xcstrings`).
+  change (`Otsukare/Localizable.xcstrings`).
 - Never put real personal time data into tests or fixtures; use made-up values.
 
 ## Contributor licence agreement
 
-Toki is licensed under the Mozilla Public License 2.0. To keep the option of
+Otsukare is licensed under the Mozilla Public License 2.0. To keep the option of
 offering the app under other terms in the future (for example a paid version),
 every contribution needs this grant. By opening a pull request you agree to it:
 

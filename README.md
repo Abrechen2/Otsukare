@@ -1,6 +1,6 @@
-# Toki
+# Otsukare
 
-Toki (時, Japanese for "time") is an iPhone app for working hours, overtime and
+Otsukare (お疲れ, Japanese for "good work, see you tomorrow") is an iPhone app for working hours, overtime and
 vacation days. It does what a classic time tracker does, plus two things most of
 them cannot:
 
@@ -40,7 +40,7 @@ German UI with an English translation.
 
 An optional mode for people whose employer asks for a monthly working-time
 record under the German Working Time Act (*Arbeitszeitgesetz*, ArbZG). It is
-**off by default**; as long as it is off, Toki behaves exactly as described
+**off by default**; as long as it is off, Otsukare behaves exactly as described
 above. Switch it on in the settings (section "Arbeitszeitnachweis", switch "Nachweis nach ArbZG").
 
 **Versioned rules.** Switching on, switching off and changing a rule only
@@ -69,7 +69,7 @@ neutral default: how passive travel counts (1:1, capped per day, 50 % or not at
 all), whether business meals count towards the account (they are always
 working time under the ArbZG), a minimum credit for work on weekends and
 holidays, a surcharge, whether a replacement rest day reduces the account by
-the daily target, upper and lower account limits, whether Toki asks about
+the daily target, upper and lower account limits, whether Otsukare asks about
 travel, an automatic break, the location span, how long visits are kept, the
 reminder day, the recipient, signature fields and archiving. Defaults: travel
 1:1, no minimum credit, no surcharge, no limits, no automatic break.
@@ -78,16 +78,16 @@ reminder day, the recipient, signature fields and archiving. Defaults: travel
 
 - **Stamping card** on the first screen: "Kommen" / "Gehen" with a running
   timer.
-- **Automatic break**: if a stamped day ends without a break, Toki can insert
+- **Automatic break**: if a stamped day ends without a break, Otsukare can insert
   the statutory one. It counts immediately but stays marked unconfirmed until
   you confirm it.
 - **Location stamping**: the stay at the office location can span first
   arrival to last departure or become one block per stay. Minutes are exact (no
-  rounding). Gaps between stays are inferred as work and Toki asks whether a
+  rounding). Gaps between stays are inferred as work and Otsukare asks whether a
   gap was a break; these values also stay unconfirmed until you confirm them.
 - **Timeline editor** for a day with blocks for work, breaks, passive travel
   and business meals, with time zones for trips abroad.
-- **Travel prompt**: when a trip needs a decision, Toki asks whether the
+- **Travel prompt**: when a trip needs a decision, Otsukare asks whether the
   journey was working time; the setting controls how often.
 - **Findings never block saving.** Violations stay visible. You can attach a
   reason, mark a case as an emergency or exceptional case under § 14 ArbZG and
@@ -111,11 +111,11 @@ If archiving is on, each version is stored permanently in the folder
 ### Responsibilities and limits
 
 - The **employer** stays responsible for receiving the records, checking them
-  and keeping them for at least two years (§ 16 ArbZG). Toki only produces the
+  and keeping them for at least two years (§ 16 ArbZG). Otsukare only produces the
   statement.
 - Rules of the statutory minimum wage for working-time accounts (§ 2 MiLoG)
   are **not** checked by the app.
-- Toki is not legal advice. The default settings are not an agreement; set
+- Otsukare is not legal advice. The default settings are not an agreement; set
   them as agreed with your employer.
 - The checks follow the **German** Working Time Act as of December 2026. They
   are hints; no warranty is given for later changes in the law. Rules for other
@@ -128,7 +128,7 @@ visits are deleted after the retention period you set (at least 8 days);
 afterwards only the working times derived from them remain. Statements contain
 working times and place names, never coordinates or raw location data.
 
-## How Toki calculates
+## How Otsukare calculates
 
 - **Worked** = Σ work entries (end − start − break).
 - **Target of a day** = 0 when the day has no entries or an absence entry
@@ -143,7 +143,7 @@ working times and place names, never coordinates or raw location data.
   entry counts 0.5; credits can be whole or half days.
 - **24 and 31 December** are ordinary workdays by default. If your employer
   treats them differently, set the rule under *Job → Jahresende* (contract,
-  collective agreement or works agreement decides, not Toki): *Half day off*
+  collective agreement or works agreement decides, not Otsukare): *Half day off*
   halves the target of those days and a vacation day taken costs 0.5; *Vacation
   costs half* keeps the target and a vacation day taken costs 0.5. It applies
   only on workdays of the schedule and from the chosen date on; earlier years
@@ -160,9 +160,9 @@ applied.
 
 | Path | Content |
 |---|---|
-| `Packages/TokiCore/` | Pure Swift rules (Foundation only): accounts, credits, German public holidays, quick vacation planner, location days, myTime import, CSV, backup |
-| `Toki/` | SwiftUI + SwiftData app, PDF export, string catalogs (source language German) |
-| `TokiUITests/` | End-to-end tests in the simulator |
+| `Packages/OtsukareCore/` | Pure Swift rules (Foundation only): accounts, credits, German public holidays, quick vacation planner, location days, myTime import, CSV, backup |
+| `Otsukare/` | SwiftUI + SwiftData app, PDF export, string catalogs (source language German) |
+| `OtsukareUITests/` | End-to-end tests in the simulator |
 | `docs/` | myTime backup format |
 | `tools/make-icon.swift` | Renders the app icon |
 
@@ -172,25 +172,25 @@ Requires Xcode 26 (iOS 17 deployment target). The project uses folder-synchronis
 groups, so new files are picked up without editing the project file.
 
 ```bash
-cd Packages/TokiCore && swift test          # rules, runs on macOS (and Linux)
+cd Packages/OtsukareCore && swift test          # rules, runs on macOS (and Linux)
 
 tools/ui-test.sh                             # UI tests in the simulator, prepared
 ```
 
 UI tests launch the app with `-uiTesting` (Debug only): an empty in-memory store.
-`tools/ui-test.sh` picks an iPhone simulator (or `TOKI_SIM=<id>`), grants Toki
+`tools/ui-test.sh` picks an iPhone simulator (or `OTSUKARE_SIM=<id>`), grants Otsukare
 location access, sets a simulated location far from the test office and runs the
-suite serially (`-scheme Toki -parallel-testing-enabled NO`). Without that
+suite serially (`-scheme Otsukare -parallel-testing-enabled NO`). Without that
 preparation the location tests (OfficeSetup, StaleStay) fail although the app is
 fine. Extra arguments go to `xcodebuild`, e.g.
-`tools/ui-test.sh -only-testing:TokiUITests/StaleStayUITests`. The geofence
+`tools/ui-test.sh -only-testing:OtsukareUITests/StaleStayUITests`. The geofence
 test moves the location from outside and runs only with
-`TEST_RUNNER_TOKI_GEOFENCE_TEST=1` (see `TokiUITests/GeofenceUITests.swift`).
+`TEST_RUNNER_OTSUKARE_GEOFENCE_TEST=1` (see `OtsukareUITests/GeofenceUITests.swift`).
 
 Restoring a backup through the real document picker: put a backup named
-`Toki-Test-Sicherung.json` into the simulator's "On My iPhone" (the `File Provider Storage` folder of
+`Otsukare-Test-Sicherung.json` into the simulator's "On My iPhone" (the `File Provider Storage` folder of
 the `com.apple.DocumentsApp` LocalStorage group container) and run with
-`TEST_RUNNER_TOKI_RESTORE_TEST=1` (see `TokiUITests/RestoreBackupUITests.swift`).
+`TEST_RUNNER_OTSUKARE_RESTORE_TEST=1` (see `OtsukareUITests/RestoreBackupUITests.swift`).
 
 To build for your own device, change the bundle identifier and the development
 team in the project settings.
@@ -202,17 +202,17 @@ contributions need a short licence grant so the project can stay flexible.
 
 ## Support
 
-Toki is free, without ads and without tracking. If it saves you time, you can support its
+Otsukare is free, without ads and without tracking. If it saves you time, you can support its
 development with [a small donation via PayPal](https://www.paypal.com/donate/?hosted_button_id=W3MA5RQWWJS2U).
 
 ## Licence
 
 The source code is licensed under the [Mozilla Public License 2.0](LICENSE).
 
-The name "Toki" and the app icon are not covered by the licence; please use your
+The name "Otsukare" and the app icon are not covered by the licence; please use your
 own name and icon for a published fork.
 
 ## Privacy
 
-<https://www.abrechen2.de/apps/toki/datenschutz/> (German) ·
-<https://www.abrechen2.de/en/apps/toki/privacy/> (English)
+<https://www.abrechen2.de/apps/otsukare/datenschutz/> (German) ·
+<https://www.abrechen2.de/en/apps/otsukare/privacy/> (English)
