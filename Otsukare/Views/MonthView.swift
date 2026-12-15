@@ -96,11 +96,17 @@ struct MonthView: View {
             // Documentation mode only: stamping card above the list; nothing otherwise.
             .safeAreaInset(edge: .top) {
                 if selecting {
-                    Text("Leere Tage antippen, dann einmal eintragen.")
-                        .font(.footnote).foregroundStyle(Theme.secondaryText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16).padding(.vertical, 6)
-                        .background(.bar)
+                    HStack {
+                        Text("Leere Tage antippen, dann einmal eintragen.")
+                            .font(.footnote).foregroundStyle(Theme.secondaryText)
+                        Spacer()
+                        Button("Leere Tage auswählen") { selectAllEmpty() }
+                            .font(.subheadline.weight(.medium))
+                            .accessibilityIdentifier("selectAllEmpty")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16).padding(.vertical, 6)
+                    .background(.bar)
                 } else if store.settings.compliance?.documents(.today()) == true {
                     StampCard()
                 }
@@ -135,9 +141,6 @@ struct MonthView: View {
                             .accessibilityLabel("Vorheriger Monat")
                         Button { month = month.addingMonths(1) } label: { Image(systemName: "chevron.right") }
                             .accessibilityLabel("Nächster Monat")
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button("Alle leeren") { selectAllEmpty() }.accessibilityIdentifier("selectAllEmpty")
                     }
                 } else {
                     navigationButtons
@@ -178,7 +181,7 @@ struct MonthView: View {
             && Presets.holidayName(on: day.date, settings: store.settings) == nil
     }
 
-    /// "Alle leeren": adds every selectable day of the month (the empty ones up to yesterday); days
+    /// "Leere Tage auswählen": adds every selectable day of the month (the empty ones up to yesterday); days
     /// ticked in other months stay.
     private func selectAllEmpty() {
         selected.formUnion(store.days(in: month).filter(isSelectable).map(\.date))
@@ -392,30 +395,45 @@ struct MonthSummaryCard: View {
     /// documentation mode is on.
     @State private var average: AverageSpan?
 
+    @State private var expanded = false
+
     var body: some View {
         let days = store.days(in: month)
         let monthOvertime = store.overtimeSum(days)
         let today = LocalDate.today()
-        // With the mode on, hours show as clock values and the account sits next to the
-        // 24-week average (the vacation balance stays in the Urlaub tab).
         let mode = store.settings.compliance?.isOn == true
         VStack(spacing: 8) {
             HStack {
-                StatTile(hours: store.actualHours(days), title: "Ist Monat", clock: mode)
                 StatTile(title: "Überstunden Monat", value: Hours.signed(monthOvertime, clock: mode),
                          color: Theme.overtimeColor(monthOvertime))
-            }
-            HStack {
                 if mode {
                     StatTile(title: "Zeitkonto", value: StatementFormat.signed(store.overtimeTotal),
                              color: Theme.overtimeColor(store.overtimeTotal))
-                    StatTile(title: averageTitle, value: average.map { Hours.text($0.seconds) } ?? "–")
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("average24Weeks")
                 } else {
                     StatTile(title: "Überstundenkonto", value: HoursFormat.signed(store.overtimeTotal),
                              color: Theme.overtimeColor(store.overtimeTotal))
-                    StatTile(title: "Resturlaub heute", value: "\(HoursFormat.days(store.vacationBalance(on: today))) d")
+                }
+                Button {
+                    expanded.toggle()
+                } label: {
+                    Image(systemName: expanded ? "chevron.down" : "chevron.up")
+                        .font(.subheadline.bold()).frame(width: 44, height: 44)
+                        .background(.quaternary, in: Circle())
+                }
+                .accessibilityLabel(expanded ? "Monatsdetails ausblenden" : "Monatsdetails anzeigen")
+                .accessibilityIdentifier("monthDetails")
+            }
+            if expanded {
+                Divider()
+                HStack {
+                    StatTile(hours: store.actualHours(days), title: "Ist Monat", clock: mode)
+                    if mode {
+                        StatTile(title: averageTitle, value: average.map { Hours.text($0.seconds) } ?? "–")
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("average24Weeks")
+                    } else {
+                        StatTile(title: "Resturlaub heute", value: "\(HoursFormat.days(store.vacationBalance(on: today))) d")
+                    }
                 }
             }
         }

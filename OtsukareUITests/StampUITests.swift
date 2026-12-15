@@ -40,6 +40,19 @@ final class StampUITests: XCTestCase {
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
     }
 
+    func testMonthlyDetails() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        let button = app.buttons["monthDetails"]
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        XCTAssertFalse(shows(app, "Ist Monat").exists)
+        button.tap()
+        XCTAssertTrue(shows(app, "Ist Monat").waitForExistence(timeout: 3))
+        button.tap()
+        XCTAssertFalse(shows(app, "Ist Monat").exists)
+    }
+
     func testCardHiddenWithoutTheMode() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]

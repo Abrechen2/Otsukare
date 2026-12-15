@@ -14,6 +14,23 @@ extension AppStore {
                 entry.details?.openBreakStart != nil)
     }
 
+    /// Close a copy for the live calculation. Never write estimates to the time account.
+    func shiftForecast(at time: Date) -> ShiftForecast? {
+        guard let open = openStamp(), open.date == LocalDate(date: time, calendar: .current),
+              let start = open.entry.startSeconds, Self.startZone(of: open.entry) == .current else { return nil }
+        var record = day(open.date)
+        let closed = close(open.entry, on: open.date, at: time)
+        record.entries[open.index] = closed
+        guard let now = closed.endSeconds, record.credit == nil,
+              record.entries.allSatisfy({ entry in
+                  entry.kind == .work && entry.details?.isBusinessMeal != true &&
+                  entry.startSeconds != nil && (entry.endSeconds ?? Int.max) <= now
+              }) else { return nil }
+        return ShiftForecast(account: account(record), start: start, now: now,
+                             taken: record.entries.reduce(0) { $0 + $1.breakSeconds },
+                             automaticStart: hasStampedBreakToday ? nil : autoBreakStart)
+    }
+
     /// True when the stamped blocks of the day already have a break (stamped or going on); the
     /// automatic break is then left out.
     var hasStampedBreakToday: Bool {

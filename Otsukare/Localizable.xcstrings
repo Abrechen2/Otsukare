@@ -1,6 +1,76 @@
 {
   "sourceLanguage": "de",
   "strings": {
+    "Monatsdetails anzeigen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show monthly details"
+          }
+        }
+      }
+    },
+    "Monatsdetails ausblenden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide monthly details"
+          }
+        }
+      }
+    },
+    "Noch %@ Pause eingeplant": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of break time remaining"
+          }
+        }
+      }
+    },
+    "Feierabend ca. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated finish %@"
+          }
+        }
+      }
+    },
+    "Pause läuft": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On break"
+          }
+        }
+      }
+    },
+    "Tagessoll erreicht": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily target reached"
+          }
+        }
+      }
+    },
+    "von %@ h": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "of %@ h"
+          }
+        }
+      }
+    },
     "%@ %@": {
       "localizations": {
         "en": {
@@ -411,12 +481,12 @@
         }
       }
     },
-    "Alle leeren": {
+    "Leere Tage auswählen": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All empty"
+            "value": "Select empty days"
           }
         }
       }

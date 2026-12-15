@@ -34,6 +34,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
 
     func test01Baseline() {
         var app = launch(mode: false)
+        app.buttons["monthDetails"].tap()
         shot(app, "01-baseline-october")
         note("baseline account=\(tile(app, "Überstundenkonto")) vacation=\(tile(app, "Resturlaub heute"))")
         showMonth(app, back: 1)
@@ -42,6 +43,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
         app.terminate()
 
         app = launch(mode: true)
+        app.buttons["monthDetails"].tap()
         shot(app, "01-mode-october")
         // With the mode on the card shows Zeitkonto and the 24-week average (vacation stays in its tab).
         note("mode account=\(tile(app, "Zeitkonto")) average=\(label(app.descendants(matching: .any)["average24Weeks"])) title=\(label(app.staticTexts["monthTitle"]))")
@@ -336,6 +338,7 @@ final class ComplianceWalkthroughUITests: XCTestCase {
         addBlock(app, kind: nil, start: (7, 0), startZone: nil, end: (19, 30), endZone: nil)
         save(app)
         showMonth(app, back: 0)
+        app.buttons["monthDetails"].tap()
         note("before off account=\(tile(app, "Zeitkonto")) average=\(label(app.descendants(matching: .any)["average24Weeks"]))")
 
         app.tab("Mehr").tap()
