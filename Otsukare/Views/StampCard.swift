@@ -12,6 +12,10 @@ struct StampCard: View {
                     .font(.footnote).foregroundStyle(Theme.secondaryText)
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer()
+                if let running = store.runningStamp {
+                    Text("seit \(running.since.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits)))")
+                        .font(.footnote).foregroundStyle(Theme.secondaryText)
+                }
                 Text(Self.zoneName).font(.caption).foregroundStyle(Theme.secondaryText)
             }
             if let running = store.runningStamp {
@@ -56,15 +60,53 @@ private struct RunningStampView: View {
     let running: AppStore.RunningStamp
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            TimelineView(.periodic(from: running.since, by: 30)) { context in
-                Text(Self.elapsed(context.date.timeIntervalSince(running.since)))
-                    .font(.system(size: 44, weight: .bold).monospacedDigit())
+        TimelineView(.periodic(from: running.since, by: 30)) { context in
+            let forecast = store.shiftForecast(at: context.date)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 10) {
+                    let elapsed = context.date.timeIntervalSince(running.since)
+                    Text(Self.elapsed(forecast.map { Double($0.workedSeconds) } ?? elapsed))
+                        .font(.system(size: 38, weight: .bold).monospacedDigit())
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    if let forecast {
+                        Text("von \(Self.elapsed(Double(forecast.targetSeconds))) h")
+                            .font(.subheadline).foregroundStyle(Theme.secondaryText)
+                    }
+                    Spacer(minLength: 0)
+                    activityMenu
+                }
+                if let forecast {
+                    let reached = forecast.workedSeconds >= forecast.targetSeconds
+                    ProgressView(value: Double(min(forecast.workedSeconds, forecast.targetSeconds)),
+                                 total: Double(forecast.targetSeconds))
+                        .tint(reached ? Theme.positive : Theme.accent)
+                    Group {
+                        if running.onBreak {
+                            Label("Pause läuft", systemImage: "pause.circle")
+                        } else if reached {
+                            Label("Tagessoll erreicht", systemImage: "checkmark.circle.fill")
+                                .foregroundStyle(Theme.positiveText)
+                        } else {
+                            Label("Feierabend ca. \(HoursFormat.clock(forecast.finish))", systemImage: "sunset")
+                        }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityIdentifier("shiftForecast")
+                    if !forecast.automatic.isEmpty {
+                        let preview = forecast.automatic.map {
+                            "\(HoursFormat.clock($0.startSeconds))–\(HoursFormat.clock($0.endSeconds))"
+                        }.joined(separator: ", ")
+                        Text("Pause \(preview) automatisch · beim Gehen bestätigen")
+                            .font(.footnote).foregroundStyle(Theme.secondaryText)
+                    } else if forecast.remainingBreak > 0 && !running.onBreak && !reached {
+                        Text("Noch \(HoursFormat.plain(forecast.remainingBreak)) Pause eingeplant")
+                            .font(.footnote).foregroundStyle(Theme.secondaryText)
+                    }
+                } else if let preview = autoBreakPreview {
+                    Label("Pause \(preview) automatisch · beim Gehen bestätigen", systemImage: "clock")
+                        .font(.footnote).foregroundStyle(Theme.secondaryText)
+                }
             }
-            Text("seit \(running.since.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits)))")
-                .font(.subheadline).foregroundStyle(Theme.secondaryText)
-            Spacer()
-            activityMenu
         }
         HStack(spacing: 10) {
             Button { store.stampBreak(at: Date()) } label: {
@@ -82,10 +124,6 @@ private struct RunningStampView: View {
             .foregroundStyle(.white)
             .background(Theme.negative, in: RoundedRectangle(cornerRadius: 14))
             .accessibilityIdentifier("stampOut")
-        }
-        if let preview = autoBreakPreview {
-            Label("Pause \(preview) automatisch · beim Gehen bestätigen", systemImage: "clock")
-                .font(.footnote).foregroundStyle(Theme.secondaryText)
         }
     }
 
