@@ -3,14 +3,38 @@
 All notable changes to Otsukare are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [1.0.4] - Unreleased
+## [1.0.4] - 2026-12-11
 
 ### Changed
 
 - The app is now called **Otsukare**. Your data stays where it is; backups made
   earlier can still be restored.
 
-## [1.0] - Unreleased
+## [1.0.3] - 2026-12
+
+### Fixed
+
+- Quick vacation books a single half day: the amount is set in half steps and
+  "Nur halber Tag" is available.
+
+## [1.0.2] - 2026-12-05
+
+### Added
+
+- Rule for 24 and 31 December: half day off, or a vacation day costs half
+  (with a start date).
+- Half first and last day in quick vacation; half-day credits.
+- Public holidays of Austria and Switzerland (only 1 August nationwide) and own
+  free days (cantonal, company holidays, bridge days).
+
+## [1.0.1] - 2026-12
+
+### Added
+
+- Notice in the app that the working-time checks follow the German Working Time
+  Act (as of December 2026), are not legal advice and come without warranty.
+
+## [1.0] - 2026-12-04
 
 First version for the App Store.
 
@@ -42,6 +66,10 @@ First version for the App Store.
   daily copies and restore.
 - Import of `.mytimebackup` files from *myTime – Zeiterfassung*, with a preview
   of the totals before anything is saved.
+- Quick entry with templates, further jobs with their own export, and fill-in
+  of an Excel template.
+- Optional working-time documentation mode under the German Working Time Act
+  (ArbZG) with a monthly statement; off by default.
 - German UI with an English translation.
 - "A project by <abrechen2 />" credit on the More screen.
 

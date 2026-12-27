@@ -73,6 +73,10 @@ final class AppStoreScreenshots: XCTestCase {
         close.tab(language == "de" ? "Mehr" : "More").tap()
         XCTAssertTrue(close.buttons["automatic"].waitForExistence(timeout: 5))
         shot(close, "9-more")
+        close.buttons["dataBackup"].tap()
+        XCTAssertTrue(close.navigationBars.firstMatch.waitForExistence(timeout: 5))
+        shot(close, "10-backup")
+        close.navigationBars.buttons.firstMatch.tap()
         close.tab("Export").tap()
         let monthFormatter = DateFormatter()
         monthFormatter.dateFormat = "yyyy-MM"
