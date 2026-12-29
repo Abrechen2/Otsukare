@@ -15,6 +15,10 @@ struct DataBackupView: View {
     @State private var pickRestore = false
     @State private var pendingImport: MyTimeImport?
     @State private var pendingRestore: Snapshot?
+    /// Set when the safety copy before a restore failed: the user decides whether to go on.
+    @State private var copyFailure: String?
+    @State private var pendingRestoreAfterFailure: Snapshot?
+    @State private var safetyCopies: [SafetyCopyEntry] = []
     @State private var backupFile: URL?
     @State private var message: String?
 
@@ -33,6 +37,7 @@ struct DataBackupView: View {
             } header: {
                 Text("Datei")
             }
+            safetyCopySection
             Section {
                 Button { pickMyTime = true } label: { Label("Aus myTime übernehmen", systemImage: "square.and.arrow.down") }
             } header: {
@@ -41,6 +46,7 @@ struct DataBackupView: View {
                 Text("Liest eine .mytimebackup-Datei. Du siehst vorher eine Zusammenfassung; gleiche Tage werden ersetzt, Gutschriften bleiben erhalten.")
             }
         }
+            .onAppear { safetyCopies = SafetyCopyEntry.current() }
             .navigationTitle("Daten und Sicherung")
             .navigationBarTitleDisplayMode(.inline)
             .background {
@@ -68,10 +74,18 @@ struct DataBackupView: View {
             .alert("Sicherung wiederherstellen?", isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } })) {
                 Button("Abbrechen", role: .cancel) {}
                 Button("Ersetzen", role: .destructive) {
-                    if let snapshot = pendingRestore { store.restore(snapshot) }
+                    if let snapshot = pendingRestore { restoreWithSafetyCopy(snapshot) }
                 }
             } message: {
-                Text("Alle Daten in der App werden durch die Sicherung ersetzt (\(pendingRestore?.days.count ?? 0) Tage).")
+                Text(restoreMessage(for: pendingRestore))
+            }
+            .alert("Kopie des aktuellen Stands nicht möglich", isPresented: Binding(get: { copyFailure != nil }, set: { if !$0 { copyFailure = nil; pendingRestoreAfterFailure = nil } })) {
+                Button("Abbrechen", role: .cancel) {}
+                Button("Ohne Kopie ersetzen", role: .destructive) {
+                    if let snapshot = pendingRestoreAfterFailure { store.restore(snapshot) }
+                }
+            } message: {
+                Text("\(copyFailure ?? "")\n\nOhne Kopie lässt sich der jetzige Stand nach dem Ersetzen nicht zurückholen.")
             }
             .alert("Hinweis", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -131,6 +145,76 @@ struct DataBackupView: View {
             message = String(localized: "Die Einstellungen in der Sicherung enthalten unmögliche Werte. Die Sicherung wurde nicht eingespielt.")
         } catch {
             message = error.localizedDescription
+        }
+    }
+
+    private var safetyCopySection: some View {
+        Section {
+            ForEach(safetyCopies) { entry in
+                HStack {
+                    VStack(alignment: .leading) {
+                        Text("Stand vom \(entry.made.formatted(date: .abbreviated, time: .shortened))")
+                        Text("Zurückholbar bis \(entry.expiry.display)")
+                            .font(.caption).foregroundStyle(Theme.secondaryText)
+                    }
+                    Spacer()
+                    Button("Zurückholen") { load(entry) }
+                        .buttonStyle(.bordered)
+                }
+            }
+            if safetyCopies.isEmpty {
+                Text("Noch keine Kopie").foregroundStyle(Theme.secondaryText)
+            }
+        } header: {
+            Text("Stand vor einer Wiederherstellung")
+        } footer: {
+            Text("Vor jedem Wiederherstellen legt Otsukare eine Kopie des jetzigen Stands auf diesem iPhone an und löscht sie nach einiger Zeit wieder. Die automatische Sicherung überschreibt sie nie.")
+        }
+    }
+
+    /// Names what the restore replaces: period, days and monthly statements now in the app, and what the backup brings.
+    private func restoreMessage(for backup: Snapshot?) -> String {
+        guard let backup else { return "" }
+        let current = RestoreImpact(store.snapshot)
+        guard let first = current.firstDate, let last = current.lastDate else {
+            return String(localized: "Alle Daten in der App werden durch die Sicherung ersetzt (\(backup.days.count) Tage).")
+        }
+        var lines = [String(localized: "Aktuell in der App: \(first.display) bis \(last.display), \(current.dayCount) Tage.")]
+        if current.statementCount > 0 {
+            lines.append(String(localized: "Betroffene Monatsnachweise: \(current.statementCount)."))
+        }
+        let incoming = RestoreImpact(backup)
+        if let from = incoming.firstDate, let to = incoming.lastDate {
+            lines.append(String(localized: "Die Sicherung enthält \(from.display) bis \(to.display), \(incoming.dayCount) Tage."))
+        } else {
+            lines.append(String(localized: "Die Sicherung enthält keine Tage."))
+        }
+        let until = SafetyCopy.expiry(of: LocalDate.today()).display
+        lines.append(String(localized: "Alles Aktuelle wird ersetzt. Vorher legt Otsukare eine Kopie des jetzigen Stands an; du kannst sie bis zum \(until) zurückholen."))
+        return lines.joined(separator: "\n")
+    }
+
+    /// Writes and verifies a copy of the current state first; when that fails the restore waits for the user's decision.
+    private func restoreWithSafetyCopy(_ snapshot: Snapshot) {
+        guard BackupRotation.shouldWrite(store.snapshot) else {
+            store.restore(snapshot) // nothing to lose: the app is empty
+            return
+        }
+        do {
+            try SafetyCopy.write(store.snapshot, to: SafetyCopyEntry.directory)
+            store.restore(snapshot)
+            safetyCopies = SafetyCopyEntry.current()
+        } catch {
+            pendingRestoreAfterFailure = snapshot
+            copyFailure = error.localizedDescription
+        }
+    }
+
+    private func load(_ entry: SafetyCopyEntry) {
+        do {
+            pendingRestore = try Snapshot.decode(Data(contentsOf: entry.url))
+        } catch {
+            message = String(localized: "Die Kopie lässt sich nicht lesen: \(error.localizedDescription)")
         }
     }
 

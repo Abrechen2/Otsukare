@@ -8870,6 +8870,156 @@
           }
         }
       }
+    },
+    "Aktuell in der App: %@ bis %@, %lld Tage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currently in the app: %1$@ to %2$@, %3$lld days."
+          }
+        }
+      }
+    },
+    "Betroffene Monatsnachweise: %lld.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affected monthly statements: %lld."
+          }
+        }
+      }
+    },
+    "Die Sicherung enthält %@ bis %@, %lld Tage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup contains %1$@ to %2$@, %3$lld days."
+          }
+        }
+      }
+    },
+    "Die Sicherung enthält keine Tage.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The backup contains no days."
+          }
+        }
+      }
+    },
+    "Alles Aktuelle wird ersetzt. Vorher legt Otsukare eine Kopie des jetzigen Stands an; du kannst sie bis zum %@ zurückholen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything currently in the app is replaced. Otsukare first saves a copy of the current state; you can bring it back until %@."
+          }
+        }
+      }
+    },
+    "Kopie des aktuellen Stands nicht möglich": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not copy the current state"
+          }
+        }
+      }
+    },
+    "Ohne Kopie ersetzen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace without a copy"
+          }
+        }
+      }
+    },
+    "%@\n\nOhne Kopie lässt sich der jetzige Stand nach dem Ersetzen nicht zurückholen.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@\n\nWithout a copy the current state cannot be brought back after replacing."
+          }
+        }
+      }
+    },
+    "Stand vom %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "State of %@"
+          }
+        }
+      }
+    },
+    "Zurückholbar bis %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Available until %@"
+          }
+        }
+      }
+    },
+    "Zurückholen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring back"
+          }
+        }
+      }
+    },
+    "Noch keine Kopie": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No copy yet"
+          }
+        }
+      }
+    },
+    "Stand vor einer Wiederherstellung": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "State before a restore"
+          }
+        }
+      }
+    },
+    "Vor jedem Wiederherstellen legt Otsukare eine Kopie des jetzigen Stands auf diesem iPhone an und löscht sie nach einiger Zeit wieder. Die automatische Sicherung überschreibt sie nie.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before every restore Otsukare saves a copy of the current state on this iPhone and deletes it again after a while. The automatic backup never overwrites it."
+          }
+        }
+      }
+    },
+    "Die Kopie lässt sich nicht lesen: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The copy cannot be read: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

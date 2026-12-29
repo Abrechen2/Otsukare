@@ -3,6 +3,16 @@
 All notable changes to Otsukare are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- Before a backup replaces your data, Otsukare saves a checked copy of the
+  current state on the iPhone and the confirmation names the period, the days
+  and the monthly statements it replaces. If the copy fails, nothing is
+  replaced until you decide. The copy can be brought back from *Daten und
+  Sicherung* until it expires, and the automatic backup never overwrites it.
+
 ## [1.0.4] - 2026-12-11
 
 ### Changed
