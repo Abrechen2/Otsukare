@@ -2,6 +2,87 @@ import XCTest
 
 /// Automatic backup end to end: an empty app writes nothing, a change produces the files.
 final class AutoBackupUITests: XCTestCase {
+    private func makeFolders() throws -> (URL, URL) {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let first = root.appendingPathComponent("first")
+        let second = root.appendingPathComponent("second")
+        addTeardownBlock { try FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: first, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: second, withIntermediateDirectories: true)
+        return (first, second)
+    }
+
+    private func openBackup(_ environment: [String: String]) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launchEnvironment = environment
+        app.launch()
+        app.tab("Mehr").tap()
+        app.buttons["dataBackup"].tap()
+        return app
+    }
+
+    func testSwitchWhileWritingDoesNotConfirmFailedFirstBackup() throws {
+        let (first, second) = try makeFolders()
+        let latest = "Otsukare-Sicherung.json"
+        let blocker = second.appendingPathComponent(latest)
+        // A directory in place of the file makes only the second write fail.
+        try FileManager.default.createDirectory(at: blocker, withIntermediateDirectories: true)
+        let app = openBackup([
+            "OTSUKARE_RESTORED_AUTO_DAY": "2025-02-03",
+            "OTSUKARE_PREVIOUS_BACKUP_FOLDER": first.path,
+            "OTSUKARE_BACKUP_FOLDER": second.path,
+        ])
+        XCTAssertTrue(app.staticTexts["backupError"].waitForExistence(timeout: 10))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.appendingPathComponent(latest).path))
+        XCTAssertFalse(app.staticTexts["confirmedBackup"].exists, "the first folder's write confirmed the second")
+        XCTAssertTrue(app.staticTexts["Noch keine bestätigte Sicherung"].exists)
+
+        try FileManager.default.removeItem(at: blocker)
+        app.buttons["Jetzt sichern"].tap()
+        XCTAssertTrue(app.staticTexts["confirmedBackup"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["backupError"].exists)
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: blocker)) as? [String: Any]
+        let days = json?["days"] as? [[String: Any]]
+        XCTAssertEqual(days?.first?["date"] as? String, "2025-02-03")
+    }
+
+    func testSwitchWithEmptySnapshotDropsPendingBackupForOldFolder() throws {
+        let (first, second) = try makeFolders()
+        let app = openBackup([
+            "OTSUKARE_PREVIOUS_BACKUP_FOLDER": first.path,
+            "OTSUKARE_BACKUP_FOLDER": second.path,
+        ])
+        XCTAssertTrue(app.buttons["Jetzt sichern"].wait(for: \.isEnabled, toEqual: true, timeout: 10))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.appendingPathComponent("Otsukare-Sicherung.json").path))
+        XCTAssertTrue(try FileManager.default.contentsOfDirectory(atPath: second.path).isEmpty)
+        XCTAssertTrue(app.staticTexts["Noch keine bestätigte Sicherung"].exists)
+    }
+
+    func testConfirmationSurvivesRelaunchButNotAChangeOfFolder() throws {
+        let (first, second) = try makeFolders()
+
+        var app = openBackup(["OTSUKARE_RESTORED_AUTO_DAY": "2025-02-03", "OTSUKARE_BACKUP_FOLDER": first.path])
+        XCTAssertTrue(app.staticTexts["confirmedBackup"].waitForExistence(timeout: 10))
+        app.terminate()
+        app = openBackup(["OTSUKARE_KEEP_BACKUP_DEFAULTS": "1"])
+        XCTAssertTrue(app.staticTexts["confirmedBackup"].waitForExistence(timeout: 5))
+        app.terminate()
+        app = openBackup(["OTSUKARE_KEEP_BACKUP_DEFAULTS": "1", "OTSUKARE_BACKUP_FOLDER": second.path])
+        XCTAssertTrue(app.staticTexts["Noch keine bestätigte Sicherung"].waitForExistence(timeout: 5))
+        app.terminate()
+        app = openBackup(["OTSUKARE_KEEP_BACKUP_DEFAULTS": "1"])
+        XCTAssertTrue(app.staticTexts["Noch keine bestätigte Sicherung"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["confirmedBackup"].exists)
+    }
+
+    func testLostBookmarkOffersReselection() {
+        let app = openBackup(["OTSUKARE_LOST_BACKUP_ACCESS": "1"])
+        XCTAssertTrue(app.buttons["Ordner erneut wählen"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Kein Zugriff auf den Sicherungsordner."].exists)
+        XCTAssertFalse(app.staticTexts["confirmedBackup"].exists)
+    }
+
     func testChangeWritesBackupFiles() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("otsukare-backup-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

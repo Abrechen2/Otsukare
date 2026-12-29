@@ -2791,6 +2791,26 @@
         }
       }
     },
+    "Ordner erneut wählen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose folder again"
+          }
+        }
+      }
+    },
+    "Kein Zugriff auf den Sicherungsordner.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cannot access the backup folder."
+          }
+        }
+      }
+    },
     "Ordner ändern": {
       "localizations": {
         "en": {
@@ -8551,12 +8571,12 @@
         }
       }
     },
-    "Noch nicht gesichert": {
+    "Noch keine bestätigte Sicherung": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not backed up yet"
+            "value": "No confirmed backup yet"
           }
         }
       }

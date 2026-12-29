@@ -94,29 +94,41 @@ struct DataBackupView: View {
 
     private var autoBackupSection: some View {
         Section {
-            if let folder = autoBackup.folderName {
+            if autoBackup.accessLost {
+                Label("Kein Zugriff auf den Sicherungsordner.", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Theme.negativeText)
+                Button {
+                    pickFolder = true
+                } label: {
+                    Label("Ordner erneut wählen", systemImage: "folder")
+                }
+            } else if let folder = autoBackup.folderName {
                 LabeledContent("Ordner", value: folder)
                 if let last = autoBackup.lastBackup {
                     LabeledContent("Letzte Sicherung", value: last.formatted(date: .abbreviated, time: .shortened))
+                        .accessibilityIdentifier("confirmedBackup")
                 } else {
-                    LabeledContent("Letzte Sicherung", value: String(localized: "noch keine"))
-                }
-                if let error = autoBackup.lastError {
-                    Label(error, systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(Theme.negativeText)
-                        .font(.footnote)
+                    Text("Noch keine bestätigte Sicherung").foregroundStyle(Theme.secondaryText)
                 }
                 Button { autoBackup.backup(store.snapshot) } label: {
                     Label("Jetzt sichern", systemImage: "arrow.clockwise.icloud")
                 }
                 .disabled(autoBackup.isWriting)
                 Button { pickFolder = true } label: { Label("Ordner ändern", systemImage: "folder") }
-                Button("Automatische Sicherung ausschalten", role: .destructive) { autoBackup.disable() }
             } else {
                 Button { pickFolder = true } label: {
                     Label("Ordner in iCloud Drive wählen", systemImage: "icloud")
                 }
                 .accessibilityIdentifier("pickBackupFolder")
+            }
+            if let error = autoBackup.lastError {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(Theme.negativeText)
+                    .font(.footnote)
+                    .accessibilityIdentifier("backupError")
+            }
+            if autoBackup.isEnabled {
+                Button("Automatische Sicherung ausschalten", role: .destructive) { autoBackup.disable() }
             }
         } header: {
             Text("Automatische Sicherung")

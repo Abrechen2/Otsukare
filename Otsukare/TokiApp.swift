@@ -104,9 +104,23 @@ struct OtsukareApp: App {
         if inMemory {
             // UI tests: own defaults, optional backup folder instead of the document picker.
             let defaults = UserDefaults(suiteName: "uiTesting")!
-            defaults.removePersistentDomain(forName: "uiTesting")
+            let environment = ProcessInfo.processInfo.environment
+            if environment["OTSUKARE_KEEP_BACKUP_DEFAULTS"] != "1" {
+                defaults.removePersistentDomain(forName: "uiTesting")
+            }
+            if environment["OTSUKARE_LOST_BACKUP_ACCESS"] == "1" {
+                defaults.set(Data("invalid bookmark".utf8), forKey: "autoBackup.bookmark")
+                defaults.set(Date(), forKey: "autoBackup.confirmedInFolder")
+            }
             let backup = AutoBackup(defaults: defaults)
-            if let path = ProcessInfo.processInfo.environment["OTSUKARE_BACKUP_FOLDER"] {
+            // Both selections run on the main actor before the first write can report its result.
+            if let path = environment["OTSUKARE_PREVIOUS_BACKUP_FOLDER"] {
+                let day = DayRecord(date: LocalDate(2025, 1, 3), targetSeconds: 0, entries: [TimeEntry(kind: .vacation)])
+                let previous = Snapshot(settings: .default, days: [day])
+                backup.setFolder(URL(fileURLWithPath: path, isDirectory: true), snapshot: previous)
+                backup.backup(previous)  // Leave another write pending for the old folder.
+            }
+            if let path = environment["OTSUKARE_BACKUP_FOLDER"] {
                 backup.setFolder(URL(fileURLWithPath: path, isDirectory: true), snapshot: store.snapshot)
             }
             _autoBackup = State(initialValue: backup)

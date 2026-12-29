@@ -11,6 +11,7 @@ import UIKit
 @Observable
 final class AutoBackup {
     private(set) var folderName: String?
+    private(set) var accessLost = false
     private(set) var lastBackup: Date?
     private(set) var lastError: String?
     private(set) var isWriting = false
@@ -21,10 +22,13 @@ final class AutoBackup {
     @ObservationIgnored private var archiving: Set<String> = []
 
     @ObservationIgnored private let defaults: UserDefaults
+    /// A new selection invalidates outstanding results even if the same folder is picked again.
+    @ObservationIgnored private var selection = UUID()
     /// Newest snapshot that arrived while a write was running; written right after it.
     @ObservationIgnored private var pending: Snapshot?
     private static let bookmarkKey = "autoBackup.bookmark"
-    private static let lastBackupKey = "autoBackup.last"
+    // The old "autoBackup.last" date could belong to any previously selected folder.
+    private static let lastBackupKey = "autoBackup.confirmedInFolder"
     private static let archivedKey = "autoBackup.archived"
     nonisolated static let archiveFolder = "Nachweise"
     /// File name start of statements archived up to 1.0.3.
@@ -32,12 +36,23 @@ final class AutoBackup {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        lastBackup = defaults.object(forKey: Self.lastBackupKey) as? Date
         // Statements archived before the rename count as archived, so they are not written twice.
         archivedNames = Set((defaults.stringArray(forKey: Self.archivedKey) ?? []).map {
             $0.replacingOccurrences(of: Self.formerStatementPrefix, with: "Otsukare-Nachweis-")
         })
-        folderName = (try? resolveFolder())?.lastPathComponent
+        guard isEnabled else { return }
+        do {
+            let folder = try resolveFolder()
+            guard folder.startAccessingSecurityScopedResource() else {
+                accessLost = true
+                return
+            }
+            defer { folder.stopAccessingSecurityScopedResource() }
+            folderName = folder.lastPathComponent
+            lastBackup = defaults.object(forKey: Self.lastBackupKey) as? Date
+        } catch {
+            accessLost = true
+        }
     }
 
     var isEnabled: Bool { defaults.data(forKey: Self.bookmarkKey) != nil }
@@ -50,11 +65,9 @@ final class AutoBackup {
         defer { if access { url.stopAccessingSecurityScopedResource() } }
         do {
             let bookmark = try url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
+            resetSelection()
             defaults.set(bookmark, forKey: Self.bookmarkKey)
             folderName = url.lastPathComponent
-            lastError = nil
-            archivedNames = []
-            defaults.removeObject(forKey: Self.archivedKey)
         } catch {
             lastError = String(localized: "Ordner kann nicht gemerkt werden: \(error.localizedDescription)")
             return
@@ -64,9 +77,22 @@ final class AutoBackup {
     }
 
     func disable() {
+        resetSelection()
         defaults.removeObject(forKey: Self.bookmarkKey)
         folderName = nil
+    }
+
+    private func resetSelection() {
+        selection = UUID()
+        pending = nil
+        lastBackup = nil
+        defaults.removeObject(forKey: Self.lastBackupKey)
         lastError = nil
+        accessLost = false
+        archiving = []
+        archiveErrors = [:]
+        archivedNames = []
+        defaults.removeObject(forKey: Self.archivedKey)
     }
 
     /// Writes latest + today's file and removes daily files older than 30 days.
@@ -80,12 +106,19 @@ final class AutoBackup {
         let data: Data
         do {
             folder = try resolveFolder()
+        } catch {
+            accessLost = true
+            lastError = nil
+            return
+        }
+        do {
             data = try snapshot.encoded()
         } catch {
             lastError = error.localizedDescription
             return
         }
         isWriting = true
+        let selection = self.selection
         let today = LocalDate.today()
         // Lets the write finish when the app is just being sent to the background.
         let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Otsukare backup")
@@ -94,21 +127,37 @@ final class AutoBackup {
             await MainActor.run {
                 self.isWriting = false
                 UIApplication.shared.endBackgroundTask(backgroundTask)
+                // Keep writes serial across a switch, but always give the new folder its turn.
+                defer {
+                    if let next = self.pending {
+                        self.pending = nil
+                        self.backup(next)
+                    }
+                }
+                guard selection == self.selection else { return }
                 switch result {
                 case .success:
+                    self.accessLost = false
+                    self.folderName = folder.lastPathComponent
                     let now = Date()
                     self.lastBackup = now
                     self.lastError = nil
                     self.defaults.set(now, forKey: Self.lastBackupKey)
                 case .failure(let error):
-                    self.lastError = error.localizedDescription
-                }
-                if let next = self.pending {
-                    self.pending = nil
-                    self.backup(next)
+                    if Self.isAccessError(error) {
+                        self.accessLost = true
+                        self.lastError = nil
+                    } else {
+                        self.lastError = error.localizedDescription
+                    }
                 }
             }
         }
+    }
+
+    private static func isAccessError(_ error: Error) -> Bool {
+        guard let error = error as? CocoaError else { return false }
+        return [.fileReadNoPermission, .fileWriteNoPermission, .fileNoSuchFile, .fileReadNoSuchFile].contains(error.code)
     }
 
     // MARK: Statement archive
@@ -124,16 +173,19 @@ final class AutoBackup {
         do {
             folder = try resolveFolder()
         } catch {
+            accessLost = true
             archiveErrors[name] = error.localizedDescription
             return
         }
+        let selection = self.selection
         archiving.insert(name)
         let backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Otsukare statement")
         Task.detached(priority: .utility) {
             let result = Result { try Self.writeStatement(pdf, name: name, fallback: fallback, to: folder) }
             await MainActor.run {
-                self.archiving.remove(name)
                 UIApplication.shared.endBackgroundTask(backgroundTask)
+                guard selection == self.selection else { return }
+                self.archiving.remove(name)
                 switch result {
                 case .success:
                     self.archivedNames.insert(name)

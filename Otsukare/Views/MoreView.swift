@@ -103,11 +103,12 @@ struct MoreView: View {
     }
 
     private var backupSummary: String {
+        if autoBackup.accessLost { return String(localized: "Kein Zugriff auf den Sicherungsordner.") }
         guard autoBackup.folderName != nil else { return String(localized: "Automatische Sicherung aus") }
         if let last = autoBackup.lastBackup {
             return String(localized: "Zuletzt gesichert \(last.formatted(date: .abbreviated, time: .shortened))")
         }
-        return String(localized: "Noch nicht gesichert")
+        return String(localized: "Noch keine bestätigte Sicherung")
     }
 
     /// Publisher credit at the bottom of the list. The wordmark is the outlined vector asset
