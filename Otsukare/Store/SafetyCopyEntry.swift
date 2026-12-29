@@ -10,7 +10,12 @@ struct SafetyCopyEntry: Identifiable {
 
     /// Own folder in Application Support: not the backup folder, so the automatic backup cannot overwrite it.
     static var directory: URL {
-        URL.applicationSupportDirectory.appendingPathComponent("SafetyCopies", isDirectory: true)
+        // UI tests force a write failure: a folder below a file can never be created.
+        let info = ProcessInfo.processInfo
+        if info.arguments.contains("-uiTesting"), info.environment["OTSUKARE_FAIL_SAFETY_COPY"] == "1" {
+            return URL(fileURLWithPath: "/dev/null/SafetyCopies", isDirectory: true)
+        }
+        return URL.applicationSupportDirectory.appendingPathComponent("SafetyCopies", isDirectory: true)
     }
 
     /// Valid copies, newest first; expired ones are deleted on the way.

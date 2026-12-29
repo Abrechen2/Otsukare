@@ -79,4 +79,56 @@ final class RestoreBackupUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Gardasee'")).firstMatch
             .waitForExistence(timeout: 5), "the state before the restore did not come back")
     }
+
+    /// A failed safety copy stops the restore: "Abbrechen" keeps the current data, "Ohne Kopie ersetzen"
+    /// goes on. The launch variable only takes effect together with -uiTesting.
+    private func restoreWithFailingCopy(then choice: String) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launchEnvironment = ["OTSUKARE_DEMO": "1", "OTSUKARE_FAIL_SAFETY_COPY": "1"]
+        app.launch()
+
+        app.tab("Mehr").tap()
+        app.buttons["dataBackup"].tap()
+        let restore = app.buttons["restoreBackup"]
+        for _ in 0..<4 where !restore.isHittable { app.swipeUp() }
+        restore.tap()
+        let browse = app.buttons.matching(NSPredicate(format: "label == 'Durchsuchen' OR label == 'Browse'")).firstMatch
+        if browse.waitForExistence(timeout: 5) { browse.tap() }
+        let onDevice = app.descendants(matching: .any).matching(NSPredicate(
+            format: "label == 'Auf meinem iPhone' OR label == 'On My iPhone'")).firstMatch
+        if onDevice.waitForExistence(timeout: 5) { onDevice.tap() }
+        let file = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Otsukare-Test-Sicherung'")).firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout: 10), "test file not visible in the picker")
+        file.tap()
+
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        app.alerts.firstMatch.buttons["Ersetzen"].tap()
+
+        // The second dialog must appear although it is raised while the first one closes.
+        let failure = app.alerts["Kopie des aktuellen Stands nicht möglich"]
+        XCTAssertTrue(failure.waitForExistence(timeout: 5), "the restore stopped without telling the user")
+        failure.buttons[choice].tap()
+
+        app.tab("Urlaub").tap()
+        let restored = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Testurlaub'")).firstMatch
+        let demo = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Gardasee'")).firstMatch
+        for _ in 0..<6 where !restored.exists && choice != "Abbrechen" { app.swipeUp() }
+        if choice == "Abbrechen" {
+            XCTAssertTrue(demo.waitForExistence(timeout: 5), "cancelling must keep the current data")
+            XCTAssertFalse(restored.exists, "cancelling must not restore")
+        } else {
+            XCTAssertTrue(restored.waitForExistence(timeout: 5), "replacing without a copy did not restore")
+        }
+    }
+
+    func testFailedCopyThenCancelKeepsCurrentData() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["OTSUKARE_RESTORE_TEST"] == "1")
+        restoreWithFailingCopy(then: "Abbrechen")
+    }
+
+    func testFailedCopyThenReplaceWithoutCopyRestores() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["OTSUKARE_RESTORE_TEST"] == "1")
+        restoreWithFailingCopy(then: "Ohne Kopie ersetzen")
+    }
 }
