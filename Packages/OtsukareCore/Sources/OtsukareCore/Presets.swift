@@ -218,12 +218,12 @@ public enum Presets {
     /// Working time of one block from `start` to `end` (past midnight when the end is earlier) with a
     /// break total, and the first statutory problem: over 10 h, or less break than § 4 asks (a part
     /// under 15 minutes is no break).
-    public static func check(start: Int, end: Int, breakSeconds: Int) -> QuickCheck {
+    public static func check(start: Int, end: Int, breakSeconds: Int, limits: LegalLimits = ComplianceRules().limits) -> QuickCheck {
         let span = end >= start ? end - start : end + 86400 - start
         let work = max(0, span - breakSeconds)
-        if work > ComplianceCheck.maxDailySeconds { return QuickCheck(workSeconds: work, problem: .overTenHours) }
-        let counted = breakSeconds >= ComplianceCheck.minimumBreakPart ? breakSeconds : 0
-        let required = work > ComplianceCheck.nineHours ? 2700 : (work > ComplianceCheck.sixHours ? 1800 : 0)
+        if let maxDaily = limits.maxDailySeconds, work > maxDaily { return QuickCheck(workSeconds: work, problem: .overTenHours) }
+        let counted = breakSeconds >= limits.minimumBreakPart ? breakSeconds : 0
+        let required = limits.requiredBreak(forWork: work)
         return QuickCheck(workSeconds: work, problem: counted < required ? .breakTooShort(required: required) : nil)
     }
 }

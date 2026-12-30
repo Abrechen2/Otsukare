@@ -9447,6 +9447,61 @@
           }
         }
       }
+    },
+    "1 Verstoß gegen das %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 violation of the %@"
+          }
+        }
+      }
+    },
+    "%lld Verstöße gegen das %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld violations of the %@"
+          }
+        }
+      }
+    },
+    "%@ Arbeit – über %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of work – over %@"
+          }
+        }
+      }
+    },
+    "Prüfung %@: ok": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check %@: ok"
+          }
+        }
+      }
+    },
+    "Passive Reise wird nach den Regeln des Arbeitgebers gutgeschrieben, zählt aber nicht als Arbeitszeit nach %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passive travel is credited under your employer's rules but does not count as working time under the %@."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

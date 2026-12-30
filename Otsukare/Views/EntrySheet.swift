@@ -484,7 +484,7 @@ struct EntrySheet: View {
                 } else if let warning = check.findings.first(where: { $0.severity == .warning }) {
                     Label(warning.code.shortLabel(rules: store.rules(on: date)), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.warningText)
                 } else {
-                    Label("Prüfung ArbZG: ok", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.positiveText)
+                    Label("Prüfung \(store.rules(on: date).ruleSet.lawAbbreviation): ok", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.positiveText)
                 }
             }
         } header: {

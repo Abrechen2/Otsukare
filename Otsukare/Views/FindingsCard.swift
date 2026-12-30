@@ -17,6 +17,8 @@ struct FindingsCard: View {
     var focus: FocusState<FindingsField?>.Binding
     let markTravel: () -> Void
 
+    /// The daily limit that makes the travel question matter: 10 h (ArbZG), 12 h (AZG); Swiss law has none, so 8 h.
+    private var longDayLimit: Int { rules.limits.maxDailySeconds ?? rules.limits.longDaySeconds ?? 28_800 }
     private var question: Finding? { findings.first { $0.code == .travelQuestion } }
     private var violations: [Finding] { findings.filter { $0.severity == .violation } }
     private var needsBasis: Bool {
@@ -49,8 +51,8 @@ struct FindingsCard: View {
 
     private var violationCard: some View {
         CardFrame(severity: .violation) {
-            title(violations.count == 1 ? String(localized: "1 Verstoß gegen das ArbZG")
-                  : String(localized: "\(violations.count) Verstöße gegen das ArbZG"), .violation)
+            title(violations.count == 1 ? String(localized: "1 Verstoß gegen das \(rules.ruleSet.lawAbbreviation)")
+                  : String(localized: "\(violations.count) Verstöße gegen das \(rules.ruleSet.lawAbbreviation)"), .violation)
             lines(violations)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Begründung").font(.caption2).foregroundStyle(Theme.secondaryText)
@@ -107,13 +109,13 @@ struct FindingsCard: View {
     /// Asks whether part of a long day was passive travel; either answer ends the question.
     private func travelCard(_ finding: Finding) -> some View {
         CardFrame(severity: .warning) {
-            title(legalWorkSeconds > 36_000
-                  ? String(localized: "\(Hours.text(legalWorkSeconds)) Arbeit – über 10 h")
+            title(legalWorkSeconds > longDayLimit
+                  ? String(localized: "\(Hours.text(legalWorkSeconds)) Arbeit – über \(StatementFormat.hoursLabel(longDayLimit))")
                   : String(localized: "Bitte prüfen"), .warning)
             Text(finding.code.localizedTitle(finding, rules: rules))
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("Passive Reise wird nach den Regeln des Arbeitgebers gutgeschrieben, zählt aber nicht als Arbeitszeit nach ArbZG.")
+            Text("Passive Reise wird nach den Regeln des Arbeitgebers gutgeschrieben, zählt aber nicht als Arbeitszeit nach \(rules.ruleSet.lawAbbreviation).")
                 .font(.caption).foregroundStyle(Theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             Button(action: markTravel) {

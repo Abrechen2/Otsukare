@@ -184,4 +184,16 @@ final class RuleSetTests: XCTestCase {
         XCTAssertEqual(swiss.version, 3, "an older app would judge those days by German limits")
         XCTAssertEqual(try Snapshot.decode(swiss.encoded()).settings.compliance?.versions.first?.rules.ruleSet, .switzerland)
     }
+
+    func testQuickCheckFollowsTheRuleSet() {
+        let hours = { (h: Int) in h * 3600 }
+        // 6:00-17:30 with 45 min break = 10:45 work: over 10 h in Germany, fine in Austria.
+        let german = Presets.check(start: hours(6), end: hours(17) + 1800, breakSeconds: 2700)
+        XCTAssertEqual(german.problem, .overTenHours)
+        let austrian = Presets.check(start: hours(6), end: hours(17) + 1800, breakSeconds: 2700, limits: RuleSet.austria.limits)
+        XCTAssertNil(austrian.problem)
+        // Switzerland asks 15 min from 5.5 h, so 6 h with 10 min is too short.
+        let swiss = Presets.check(start: hours(8), end: hours(14) + 600, breakSeconds: 600, limits: RuleSet.switzerland.limits)
+        XCTAssertEqual(swiss.problem, .breakTooShort(required: 900))
+    }
 }

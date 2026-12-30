@@ -38,8 +38,8 @@ extension StatementPDFWriter {
              false),
             ("Urlaub \(month)", vacationText, false),
             ("Offene Ersatzruhetage",
-             statement.rules.limits.isGermanSundayRegime
-                ? (open.isEmpty ? "keine" : "\(open.count): \(StatementReport.obligationsText(open))") : "nicht geprüft",
+             !open.isEmpty ? "\(open.count): \(StatementReport.obligationsText(open))"
+                : (statement.rules.limits.isGermanSundayRegime ? "keine" : "nicht geprüft"),
              false),
             ("Überschreitungen \(statement.rules.ruleSet.lawAbbreviation)", StatementReport.violationsText(statement), false),
         ]
