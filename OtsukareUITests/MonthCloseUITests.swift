@@ -129,6 +129,32 @@ final class MonthCloseUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["archiveWarning"].exists)
     }
 
+    /// Switching the automatic backup off must not turn an archived statement into a "no folder" warning:
+    /// the file is still in the old folder.
+    func testSwitchingBackupOffKeepsArchivedStatementConfirmed() throws {
+        let backup = try folder("switch-off")
+        let app = launch(["OTSUKARE_BACKUP_FOLDER": backup.path])
+        openClose(app)
+        app.keepStatement()
+        XCTAssertTrue(waitForFile(backup.appendingPathComponent("Nachweise/Otsukare-Nachweis-\(Self.lastMonthKey)-v1.pdf")))
+        XCTAssertTrue(reveal(app.staticTexts["statementVersion"], in: app))
+        XCTAssertFalse(app.staticTexts["archiveWarning"].exists)
+
+        app.tab("Mehr").tap()
+        app.buttons["dataBackup"].tap()
+        let off = app.buttons["Automatische Sicherung ausschalten"]
+        XCTAssertTrue(reveal(off, in: app))
+        off.tap()
+        XCTAssertTrue(off.waitForNonExistence(timeout: 5), "backup switched off")
+
+        // The Export tab keeps the close screen open; otherwise open it from the list.
+        app.tab("Export").tap()
+        let row = app.buttons["close-\(Self.lastMonthKey)"]
+        if row.waitForExistence(timeout: 3) { row.tap() }
+        XCTAssertTrue(reveal(app.staticTexts["statementVersion"], in: app))
+        XCTAssertFalse(app.staticTexts["archiveWarning"].exists, "archived statement stays confirmed")
+    }
+
     // MARK: Steps
 
     /// An unconfirmed location entry warns only at the month close, where one tap confirms the

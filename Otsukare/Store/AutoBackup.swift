@@ -76,8 +76,13 @@ final class AutoBackup {
         archiveMissing(snapshot.settings)
     }
 
+    /// Switches the automatic backup off. Statements already written to the old folder stay recorded as
+    /// archived (the files are still there); choosing a folder again resets that record.
     func disable() {
+        let archived = archivedNames
         resetSelection()
+        archivedNames = archived
+        defaults.set(archived.sorted(), forKey: Self.archivedKey)
         defaults.removeObject(forKey: Self.bookmarkKey)
         folderName = nil
     }
