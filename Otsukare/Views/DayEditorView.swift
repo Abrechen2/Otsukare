@@ -53,7 +53,7 @@ struct DayEditorView: View {
                         endAdjust(record)
                         if !record.entries.isEmpty && !check.findings.contains(where: { $0.code == .travelQuestion }) {
                             DayChecklistSection(passed: check.passed, hints: check.findings.filter { $0.severity == .hint },
-                                                legalWorkSeconds: store.legalWork(previewRecord(record)))
+                                                legalWorkSeconds: store.legalWork(previewRecord(record)), rules: store.rules(on: date))
                         }
                     } else {
                         if record.entries.isEmpty {
@@ -257,7 +257,7 @@ struct DayEditorView: View {
     @ViewBuilder private func findingsCard(_ record: DayRecord) -> some View {
         if check.findings.contains(where: { $0.severity != .hint }) || needsBasis {
             FindingsCard(findings: check.findings,
-                         legalWorkSeconds: store.legalWork(previewRecord(record)),
+                         legalWorkSeconds: store.legalWork(previewRecord(record)), rules: store.rules(on: date),
                          review: reviewBinding, focus: $findingsFocus,
                          markTravel: { splittingTravel = true })
         }

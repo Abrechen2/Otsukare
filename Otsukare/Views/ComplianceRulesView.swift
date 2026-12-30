@@ -20,8 +20,8 @@ struct ComplianceRulesView: View {
                     Text("Gesetzliche Grenzen")
                     // Two fixed lines that shrink rather than wrap (German hyphenation broke words).
                     Group {
-                        Text("10 h · Pausen 30/45 min · 11 h Ruhe · 15 freie Sonntage")
-                        Text("Ersatzruhetag binnen 2 bzw. 8 Wochen inkl. Einsatztag")
+                        Text(rules.wrappedValue.ruleSet.limitLines.0)
+                        Text(rules.wrappedValue.ruleSet.limitLines.1)
                     }
                     .font(.footnote).foregroundStyle(Theme.secondaryText)
                     .lineLimit(1).minimumScaleFactor(0.7)
@@ -31,7 +31,7 @@ struct ComplianceRulesView: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Fest, nicht einstellbar.")
-                    Text(LegalNotice.text).accessibilityIdentifier("legalNotice")
+                    Text(LegalNotice.text(for: rules.wrappedValue.ruleSet)).accessibilityIdentifier("legalNotice")
                 }
             }
             closeSection
@@ -92,6 +92,23 @@ struct ComplianceRulesView: View {
 
     private var checkSection: some View {
         Section("Prüfung") {
+            Picker(selection: field(\.ruleSet)) {
+                ForEach(RuleSet.allCases, id: \.self) { Text($0.title).tag($0) }
+            } label: {
+                Text("Regelsatz")
+                Text("nach welchem Gesetz geprüft wird").font(.caption).foregroundStyle(Theme.secondaryText)
+            }
+            .accessibilityIdentifier("ruleSet")
+            if rules.wrappedValue.ruleSet == .switzerland {
+                Picker(selection: weeklyLimitHours) {
+                    Text("45 h – Büro, Technik, Angestellte").tag(45)
+                    Text("50 h – übrige").tag(50)
+                } label: {
+                    Text("Wöchentliche Höchstarbeitszeit")
+                    Text("Art. 9 ArG").font(.caption).foregroundStyle(Theme.secondaryText)
+                }
+                .accessibilityIdentifier("weeklyLimit")
+            }
             Picker("Nach Reisezeit fragen", selection: field(\.askForTravel)) {
                 Text("immer").tag(TravelPrompt.always)
                 Text("nur wenn nötig").tag(TravelPrompt.whenNeeded)
@@ -167,6 +184,16 @@ struct ComplianceRulesView: View {
     private var rules: Binding<ComplianceRules> {
         Binding(get: { settings.compliance?.currentRules ?? ComplianceRules() },
                 set: { settings.compliance?.updateRules($0, today: LocalDate.today()) })
+    }
+
+    /// 45 or 50 hours (Switzerland); the rule set's default of 45 h while nothing is chosen.
+    private var weeklyLimitHours: Binding<Int> {
+        Binding(get: { (rules.wrappedValue.weeklyLimitSeconds ?? 45 * 3600) / 3600 },
+                set: { hours in
+                    var next = rules.wrappedValue
+                    next.weeklyLimitSeconds = hours * 3600
+                    rules.wrappedValue = next
+                })
     }
 
     private func field<Value>(_ path: WritableKeyPath<ComplianceRules, Value>) -> Binding<Value> {

@@ -5,15 +5,18 @@ public struct RestAfter: Hashable, Sendable {
     public var seconds: Int
     public var nextStart: Date
     public var nextDate: LocalDate
+    /// The rest the rule set of that day asks for (11 hours in all three sets).
+    public var requiredSeconds: Int
 
-    public init(seconds: Int, nextStart: Date, nextDate: LocalDate) {
+    public init(seconds: Int, nextStart: Date, nextDate: LocalDate, requiredSeconds: Int = 39_600) {
         self.seconds = seconds
         self.nextStart = nextStart
         self.nextDate = nextDate
+        self.requiredSeconds = requiredSeconds
     }
 
-    /// At least the statutory 11 hours (§ 5).
-    public var isEnough: Bool { seconds >= ComplianceCheck.restSeconds }
+    /// At least the statutory rest (§ 5 ArbZG; § 12 AZG; Art. 15a ArG).
+    public var isEnough: Bool { seconds >= requiredSeconds }
 }
 
 /// A check a documented day passed, for the "Prüfung ArbZG" list next to its findings.
@@ -40,7 +43,7 @@ public enum DayChecklist {
         if !context.durationFindings(day).contains(where: { durationCodes.contains($0.code) }) {
             let breaks = context.breaks(of: day)
             // Up to 6 h a day no break is required; the design then names the short blocks.
-            items.append(day.legalWork <= ComplianceCheck.sixHours
+            items.append(day.legalWork <= context.limits(on: date).firstBreakOver
                          ? .shortBlocks(legalWork: day.legalWork)
                          : .breaksSufficient(legalWork: day.legalWork, breaks: breaks.seconds))
         }
@@ -64,7 +67,8 @@ extension CheckContext {
             let date = day.record.date.adding(days: ahead)
             let next = workDay(date)
             guard let start = next.legal.map(\.interval.start).filter({ $0 >= end }).min() else { continue }
-            return RestAfter(seconds: max(0, Int(start.timeIntervalSince(end).rounded())), nextStart: start, nextDate: date)
+            return RestAfter(seconds: max(0, Int(start.timeIntervalSince(end).rounded())), nextStart: start, nextDate: date,
+                             requiredSeconds: limits(on: day.record.date).restSeconds)
         }
         return nil
     }

@@ -4,11 +4,15 @@ import UIKit
 /// After the table: month overview and confirmation side by side, the corrections against the
 /// previous version, and the footer on the last page.
 extension StatementPDFWriter {
-    static let footerText = "Erfasst in Otsukare; nachträglich erfasste Tage sind in der Bemerkung markiert. "
-        + "Zeiten in Ortszeit. Arbeitszeit nach ArbZG und Zeitkonto-Gutschrift werden getrennt ausgewiesen."
+    static func footerText(for ruleSet: RuleSet) -> String {
+        "Erfasst in Otsukare; nachträglich erfasste Tage sind in der Bemerkung markiert. "
+            + "Zeiten in Ortszeit. Arbeitszeit nach \(ruleSet.lawAbbreviation) und Zeitkonto-Gutschrift werden getrennt ausgewiesen."
+    }
 
     /// The footer; it names the retention when the statements are kept in the backup folder.
-    var footerLine: String { Self.footerText + (statement.rules.archiveStatements ? " Aufbewahrung dauerhaft." : "") }
+    var footerLine: String {
+        Self.footerText(for: statement.rules.ruleSet) + (statement.rules.archiveStatements ? " Aufbewahrung dauerhaft." : "")
+    }
 
     private var footerAttributes: [NSAttributedString.Key: Any] { Style.attributes(Style.font(8.5), color: Style.faint) }
     private var footerHeight: CGFloat { Style.height(footerLine, footerAttributes, width: Style.contentWidth) }
@@ -34,8 +38,10 @@ extension StatementPDFWriter {
              false),
             ("Urlaub \(month)", vacationText, false),
             ("Offene Ersatzruhetage",
-             open.isEmpty ? "keine" : "\(open.count): \(StatementReport.obligationsText(open))", false),
-            ("Überschreitungen ArbZG", StatementReport.violationsText(statement), false),
+             statement.rules.limits.isGermanSundayRegime
+                ? (open.isEmpty ? "keine" : "\(open.count): \(StatementReport.obligationsText(open))") : "nicht geprüft",
+             false),
+            ("Überschreitungen \(statement.rules.ruleSet.lawAbbreviation)", StatementReport.violationsText(statement), false),
         ]
     }
 

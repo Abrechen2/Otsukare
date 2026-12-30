@@ -9,7 +9,7 @@ public struct Snapshot: Codable, Hashable, Sendable {
     public var changes: [ChangeRecord]
 
     /// Newest file format this app reads.
-    static let supportedVersion = 2
+    static let supportedVersion = 3
 
     public init(settings: Settings, days: [DayRecord], changes: [ChangeRecord] = []) {
         self.settings = settings
@@ -36,8 +36,11 @@ public struct Snapshot: Codable, Hashable, Sendable {
         if !changes.isEmpty { try c.encode(changes, forKey: .changes) }
     }
 
-    /// 2 as soon as any field of the documentation mode (or a preset setting) is present, else 1 (older apps can still read it).
+    /// 3 when a rule set other than the German one is in use (an older app would judge those days by
+    /// German limits, so it must refuse the file), 2 as soon as any field of the documentation mode
+    /// (or a preset setting) is present, else 1 (older apps can still read it).
     static func requiredVersion(settings: Settings, days: [DayRecord], changes: [ChangeRecord] = []) -> Int {
+        if settings.compliance?.versions.contains(where: { $0.rules.ruleSet != .germany }) == true { return 3 }
         guard changes.isEmpty else { return 2 }
         let newSettings = settings.compliance != nil || !settings.scheduleChanges.isEmpty
             || settings.holidayOptions != HolidayOptions() || !settings.statements.isEmpty

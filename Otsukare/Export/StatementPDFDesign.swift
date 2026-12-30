@@ -22,7 +22,10 @@ extension StatementPDFWriter {
         return widths
     }
 
-    var columnTitles: [String] { showsCheckColumn ? Style.columnTitles : Array(Style.columnTitles.dropLast()) }
+    var columnTitles: [String] {
+        let titles = Style.columnTitles(for: statement.rules.ruleSet)
+        return showsCheckColumn ? titles : Array(titles.dropLast())
+    }
 
     var accent: UIColor {
         guard let hex = design.accentHex, let rgb = StatementDesign.rgb(fromHex: hex) else { return Style.ink }

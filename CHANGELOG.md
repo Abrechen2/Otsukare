@@ -7,6 +7,9 @@ All notable changes to Otsukare are documented here. The format follows
 
 ### Added
 
+- Rule sets for Austria (AZG) and Switzerland (ArG) in the documentation mode: daily and weekly maximum, breaks and
+  daily rest follow the chosen law; statements name it. Sunday and holiday rest are checked for Germany only, see
+  `docs/rule-sets.md`.
 - Before a backup replaces your data, Otsukare saves a checked copy of the
   current state on the iPhone and the confirmation names the period, the days
   and the monthly statements it replaces. If the copy fails, nothing is

@@ -79,6 +79,7 @@ extension CheckContext {
         result += accountFindings(date, rules: version.rules)
         if let average = averageFinding(day) { result.append(average) }
         if let sundays = freeSundaysFinding(day) { result.append(sundays) }
+        if let week = weeklyMaxFinding(day) { result.append(week) }
         return result
     }
 
@@ -86,11 +87,12 @@ extension CheckContext {
     /// legal work at a stretch.
     func breaks(of day: WorkDay) -> (seconds: Int, longestRun: Int, unpositioned: Bool) {
         // Gaps marked "keine Pause" are blocks of their own (`Timeline.countedBlocks`), so no break.
-        let breaks = BreakAnalysis(legal: day.legal, travel: day.blocks.filter { $0.activity == .travel })
-        // A plain break total without positions counts as one part, so only when it reaches 15 minutes.
+        let part = limits(on: day.record.date).minimumBreakPart
+        let breaks = BreakAnalysis(legal: day.legal, travel: day.blocks.filter { $0.activity == .travel }, minimumPart: part)
+        // A plain break total without positions counts as one part, so only when it reaches the minimum part.
         let plain = day.legal.filter { !$0.breaksPositioned }
             .map { day.entries[$0.entryID]?.breakSeconds ?? 0 }
-            .filter { $0 >= ComplianceCheck.minimumBreakPart }
+            .filter { $0 >= part }
             .reduce(0, +)
         return (breaks.breakSeconds + plain, breaks.longestRun, day.legal.contains { !$0.breaksPositioned })
     }
@@ -99,21 +101,21 @@ extension CheckContext {
     func durationFindings(_ day: WorkDay) -> [Finding] {
         let date = day.record.date, work = day.legalWork
         var result: [Finding] = []
-        if work > ComplianceCheck.maxDailySeconds {
+        let limits = limits(on: date)
+        if let max = limits.maxDailySeconds, work > max {
             result.append(Finding(code: .maxDaily, date: date, seconds: work))
-        } else if work > ComplianceCheck.longDaySeconds {
+        } else if let long = limits.longDaySeconds, work > long {
             result.append(Finding(code: .longDay, date: date, seconds: work))
         }
 
         let breaks = breaks(of: day)
-        let required = work > ComplianceCheck.nineHours ? 2700 : (work > ComplianceCheck.sixHours ? 1800 : 0)
-        if breaks.seconds < required {
+        if breaks.seconds < limits.requiredBreak(forWork: work) {
             result.append(Finding(code: .breakTotal, date: date, seconds: breaks.seconds))
         }
-        if !breaks.unpositioned && breaks.longestRun > ComplianceCheck.sixHours {
+        if let continuous = limits.maxContinuousSeconds, !breaks.unpositioned && breaks.longestRun > continuous {
             result.append(Finding(code: .continuousWork, date: date, seconds: breaks.longestRun))
         }
-        if breaks.unpositioned && work > ComplianceCheck.sixHours {
+        if breaks.unpositioned && work > limits.firstBreakOver {
             result.append(Finding(code: .breaksUnpositioned, date: date))
         }
         return result
@@ -203,7 +205,7 @@ extension CheckContext {
               !day.record.entries.contains(where: { $0.kind == .passiveTravel }) else { return nil }
         let breakOrRest: Set<FindingCode> = [.breakTotal, .continuousWork, .restPeriod]
         let needed = rules.askForTravel == .always
-            || day.legalWork > ComplianceCheck.maxDailySeconds
+            || limits(on: date).maxDailySeconds.map { day.legalWork > $0 } == true
             || (found.contains { breakOrRest.contains($0.code) } && Self.mayContainTravel(day.record, blocks: day.blocks))
             || date.weekday == 1 || isHoliday(date)
         return needed ? Finding(code: .travelQuestion, date: date) : nil

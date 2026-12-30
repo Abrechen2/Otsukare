@@ -9040,6 +9040,413 @@
           }
         }
       }
+    },
+    "12 h am Tag · 60 h pro Woche · Pause 30 min · 11 h Ruhe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "12 h a day · 60 h a week · break 30 min · 11 h rest"
+          }
+        }
+      }
+    },
+    "Woche 45/50 h · Pausen 15/30/60 min · 11 h Ruhe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week 45/50 h · breaks 15/30/60 min · 11 h rest"
+          }
+        }
+      }
+    },
+    "45 h – Büro, Technik, Angestellte": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "45 h – office, technical, salaried staff"
+          }
+        }
+      }
+    },
+    "50 h – übrige": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "50 h – all others"
+          }
+        }
+      }
+    },
+    "Art. 9 ArG": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Art. 9 ArG"
+          }
+        }
+      }
+    },
+    "Arbeit im Ausland – geprüft nach %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work abroad – checked under %@"
+          }
+        }
+      }
+    },
+    "Arbeitszeit %@ – über 8 h, Überstunden (§ 3 AZG)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working time %@ – over 8 h, overtime (§ 3 AZG)"
+          }
+        }
+      }
+    },
+    "Arbeitszeit %@ – über %@ (§ 9 AZG)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Working time %@ – over %@ (§ 9 AZG)"
+          }
+        }
+      }
+    },
+    "Deutschland": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Germany"
+          }
+        }
+      }
+    },
+    "Österreich": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Austria"
+          }
+        }
+      }
+    },
+    "Schweiz": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switzerland"
+          }
+        }
+      }
+    },
+    "deutschem Recht": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "German law"
+          }
+        }
+      }
+    },
+    "österreichischem Recht": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Austrian law"
+          }
+        }
+      }
+    },
+    "Schweizer Recht": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swiss law"
+          }
+        }
+      }
+    },
+    "Feiertagsarbeit %@ – Ersatzruhe wird in diesem Regelsatz nicht geprüft": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holiday work %@ – replacement rest is not checked in this rule set"
+          }
+        }
+      }
+    },
+    "Sonntagsarbeit %@ – Ersatzruhe wird in diesem Regelsatz nicht geprüft": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunday work %@ – replacement rest is not checked in this rule set"
+          }
+        }
+      }
+    },
+    "Grundlage für Sonn- oder Feiertagsarbeit fehlt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basis for Sunday or holiday work is missing"
+          }
+        }
+      }
+    },
+    "Pausen %@ – nötig sind %@ (Art. 15 ArG)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breaks %@ – %@ required (Art. 15 ArG)"
+          }
+        }
+      }
+    },
+    "Pausen %@ – nötig sind %@ (§ 11 AZG)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breaks %@ – %@ required (§ 11 AZG)"
+          }
+        }
+      }
+    },
+    "Pausen ohne Uhrzeit – Lage nicht prüfbar (Art. 15 ArG)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breaks without a time – position cannot be checked (Art. 15 ArG)"
+          }
+        }
+      }
+    },
+    "Pausen ohne Uhrzeit – Lage nicht prüfbar (§ 11 AZG)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breaks without a time – position cannot be checked (§ 11 AZG)"
+          }
+        }
+      }
+    },
+    "Prüfung %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check %@"
+          }
+        }
+      }
+    },
+    "Regelsatz": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rule set"
+          }
+        }
+      }
+    },
+    "nach welchem Gesetz geprüft wird": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "which law the check follows"
+          }
+        }
+      }
+    },
+    "Ruhezeit %@ – unter 11 h (§ 12 AZG)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest %@ – under 11 h (§ 12 AZG)"
+          }
+        }
+      }
+    },
+    "Ruhezeit %@ – unter 11 h, bis 8 h nur einmal pro Woche erlaubt (Art. 15a ArG)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest %@ – under 11 h, down to 8 h only once a week (Art. 15a ArG)"
+          }
+        }
+      }
+    },
+    "Ruhezeit %@ – unter 8 h (Art. 15a ArG)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest %@ – under 8 h (Art. 15a ArG)"
+          }
+        }
+      }
+    },
+    "Sonntags- und Feiertagsruhe werden nicht geprüft": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunday and holiday rest are not checked"
+          }
+        }
+      }
+    },
+    "Sonntagsarbeit und Ersatzruhe werden nicht geprüft": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunday work and replacement rest are not checked"
+          }
+        }
+      }
+    },
+    "Woche zu lang": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Week too long"
+          }
+        }
+      }
+    },
+    "Wochenarbeitszeit %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly working time %@"
+          }
+        }
+      }
+    },
+    "Wochenarbeitszeit %@ – über %@ (Art. 9 ArG)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly working time %@ – over %@ (Art. 9 ArG)"
+          }
+        }
+      }
+    },
+    "Wochenarbeitszeit %@ – über %@ (§ 9 AZG)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly working time %@ – over %@ (§ 9 AZG)"
+          }
+        }
+      }
+    },
+    "Wöchentliche Höchstarbeitszeit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly maximum working time"
+          }
+        }
+      }
+    },
+    "über %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "over %@"
+          }
+        }
+      }
+    },
+    "Die Prüfungen folgen dem Schweizer Arbeitsgesetz (ArG), Stand Dezember 2026: wöchentliche Höchstarbeitszeit, Pausen und tägliche Ruhezeit. Nicht geprüft werden die Tagesspanne, Sonntags- und Nachtarbeit, Überzeit und Bewilligungen. Das Gesetz gilt nicht für alle Arbeitnehmer, zum Beispiel nicht für leitende Angestellte. Sie sind Hinweise und keine Rechtsberatung. Für spätere Gesetzesänderungen wird keine Gewähr übernommen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The checks follow the Swiss Labour Act (ArG), as of December 2026: weekly maximum working time, breaks and daily rest. Not checked: the daily time span, Sunday and night work, overtime and permits. The act does not cover every employee, for example not senior managers. They are hints, not legal advice. No guarantee is given for later changes to the law."
+          }
+        }
+      }
+    },
+    "Die Prüfungen folgen dem österreichischen Arbeitszeitgesetz (AZG), Stand Dezember 2026: Höchstgrenzen, Ruhepause und tägliche Ruhezeit. Nicht geprüft werden Wochenend- und Feiertagsruhe (ARG), Durchrechnungszeiträume und Ausnahmen durch Kollektivvertrag oder Betriebsvereinbarung. Sie sind Hinweise und keine Rechtsberatung. Für spätere Gesetzesänderungen wird keine Gewähr übernommen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The checks follow the Austrian Working Hours Act (AZG), as of December 2026: maximum limits, break and daily rest. Not checked: weekend and holiday rest (ARG), averaging periods and exceptions by collective or works agreement. They are hints, not legal advice. No guarantee is given for later changes to the law."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

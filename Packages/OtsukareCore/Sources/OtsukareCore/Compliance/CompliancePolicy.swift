@@ -24,6 +24,11 @@ public struct OpeningBalance: Codable, Hashable, Sendable {
 
 /// Employer-specific rules; every default is neutral. Statutory rules are not configurable here.
 public struct ComplianceRules: Codable, Hashable, Sendable {
+    /// The statute the checks of this version follow.
+    public var ruleSet: RuleSet = .germany
+    /// Weekly maximum in seconds where the rule set has one and the employee group decides (Switzerland:
+    /// 45 or 50 hours); nil = the rule set's default.
+    public var weeklyLimitSeconds: Int? = nil
     public var travelCredit: TravelCredit = .full
     public var businessMealsCount = true
     public var weekendMinimumSeconds: Int? = nil
@@ -58,7 +63,7 @@ public struct ComplianceRules: Codable, Hashable, Sendable {
         case travelCredit, businessMealsCount, weekendMinimumSeconds, holidaySurchargePercent, restDayDebitsTarget
         case upperLimitSeconds, lowerLimitSeconds, askForTravel, autoBreakStartSeconds, locationSpan
         case visitRetentionDays, reminderDay, recipient, signatureFields, archiveStatements
-        case employeeName, employerName, lateEntryAfterDays
+        case employeeName, employerName, lateEntryAfterDays, ruleSet, weeklyLimitSeconds
     }
 
     /// Fields added later decode with their neutral defaults.
@@ -82,6 +87,15 @@ public struct ComplianceRules: Codable, Hashable, Sendable {
         lateEntryAfterDays = try c.decodeIfPresent(Int.self, forKey: .lateEntryAfterDays) ?? 1
         employeeName = try c.decodeIfPresent(String.self, forKey: .employeeName) ?? ""
         employerName = try c.decodeIfPresent(String.self, forKey: .employerName) ?? ""
+        ruleSet = try c.decodeIfPresent(RuleSet.self, forKey: .ruleSet) ?? .germany
+        weeklyLimitSeconds = try c.decodeIfPresent(Int.self, forKey: .weeklyLimitSeconds)
+    }
+
+    /// The limits the checks use: the rule set's, with the chosen weekly maximum.
+    public var limits: LegalLimits {
+        var limits = ruleSet.limits
+        if limits.weeklyMaxSeconds != nil, let weeklyLimitSeconds { limits.weeklyMaxSeconds = weeklyLimitSeconds }
+        return limits
     }
 }
 

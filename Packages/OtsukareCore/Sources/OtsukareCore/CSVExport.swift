@@ -36,15 +36,16 @@ public enum CSVExport {
         return lines.joined(separator: "\n") + "\n"
     }
 
-    static let statementHeader =
-        "Datum;Tag;Ort / Zeitzone;Zeiten;Pause;Arbeit;Reise passiv;Soll;Gutschrift;Saldo Tag;Art;Bemerkung;Prüfung ArbZG"
+    static func statementHeader(for ruleSet: RuleSet) -> String {
+        "Datum;Tag;Ort / Zeitzone;Zeiten;Pause;Arbeit;Reise passiv;Soll;Gutschrift;Saldo Tag;Art;Bemerkung;Prüfung \(ruleSet.lawAbbreviation)"
+    }
 
     /// The monthly statement with the PDF's 13 columns; multi-line cells are quoted, hours as
     /// "8:15" and the day balance as "+1:15" / "−1:30"; empty where the PDF shows "–".
     public static func statement(_ statement: MonthStatement) -> String {
         let hours = { (value: Int?) in value.map(StatementFormat.hours) ?? "" }
         let text = { (value: String) in value == "–" ? "" : neutralised(value) }
-        var lines = [statementHeader]
+        var lines = [statementHeader(for: statement.rules.ruleSet)]
         for row in statement.rows {
             let fields = [
                 row.date.german, row.weekday, text(row.place), text(row.times), text(row.breaks),

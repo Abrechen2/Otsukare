@@ -99,7 +99,7 @@ final class CompliancePolicyTests: XCTestCase {
         let text = String(decoding: try richSnapshot().encoded(), as: UTF8.self)
         XCTAssertTrue(text.contains("\"passiveTravel\""))
         // This app refuses files from a future format with a clear error instead of a decoding failure.
-        let future = text.replacingOccurrences(of: "\"version\" : 2", with: "\"version\" : 3")
+        let future = text.replacingOccurrences(of: "\"version\" : 2", with: "\"version\" : 4")
             .replacingOccurrences(of: "\"passiveTravel\"", with: "\"someFutureKind\"")
         XCTAssertThrowsError(try Snapshot.decode(Data(future.utf8))) {
             XCTAssertEqual($0 as? SnapshotError, .unsupportedVersion)

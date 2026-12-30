@@ -39,6 +39,11 @@ final class CheckContext {
 
     func isHoliday(_ date: LocalDate) -> Bool { holidays.contains(date) }
 
+    /// The limits of the rule set that governs `date` (German outside any version).
+    func limits(on date: LocalDate) -> LegalLimits {
+        settings.compliance?.version(on: date)?.rules.limits ?? RuleSet.germany.limits
+    }
+
     func workDay(_ date: LocalDate) -> WorkDay {
         if let cached = prepared[date] { return cached }
         let record = days[date] ?? DayRecord(date: date, targetSeconds: 0, entries: [])
@@ -82,7 +87,7 @@ struct BreakAnalysis {
     /// Longest legal work between two such breaks (shorter pauses do not reset it).
     private(set) var longestRun = 0
 
-    init(legal: [Block], travel: [Block]) {
+    init(legal: [Block], travel: [Block], minimumPart: Int = ComplianceCheck.minimumBreakPart) {
         let pieces = Self.union(legal.flatMap { Self.subtract($0.breaks, from: $0.interval) })
         guard var previous = pieces.first else { return }
         var run = Self.seconds(previous.duration)
@@ -91,7 +96,7 @@ struct BreakAnalysis {
             let gap = DateInterval(start: previous.end, end: piece.start)
             // Travel splits a gap; each free part counts on its own and only when it is long enough.
             let parts = Self.subtract(travel.map(\.interval), from: gap).map { Self.seconds($0.duration) }
-                .filter { $0 >= ComplianceCheck.minimumBreakPart }
+                .filter { $0 >= minimumPart }
             if !parts.isEmpty {
                 breakSeconds += parts.reduce(0, +)
                 run = 0

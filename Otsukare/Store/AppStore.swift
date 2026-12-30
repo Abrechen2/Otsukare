@@ -84,6 +84,9 @@ final class AppStore {
     /// Working time by law on documented days, the worked time elsewhere.
     func legalWork(_ day: DayRecord) -> Int { account(day).legalWorkSeconds }
 
+    /// The documentation rules in force on `date` (German defaults where none apply), for texts that name the law.
+    func rules(on date: LocalDate) -> ComplianceRules { settings.compliance?.version(on: date)?.rules ?? ComplianceRules() }
+
     /// "Ist" of days: the credit the balance is computed from, with the ArbZG time where it differs.
     func actualHours(_ days: [DayRecord]) -> ActualHours { ActualHours(days.map(account)) }
 

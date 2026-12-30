@@ -1,4 +1,5 @@
 import UIKit
+import OtsukareCore
 
 /// Measures and colours of the statement PDF. The mockup is 1123×794 px for an A4 landscape page
 /// of 842×595 pt, so every mockup pixel value is scaled by 0.75.
@@ -13,8 +14,10 @@ enum StatementPDFStyle {
 
     /// Column widths of the mockup grid (px), scaled.
     static let columnWidths: [CGFloat] = [44, 26, 90, 118, 38, 40, 44, 36, 46, 44, 64, 250, 203].map { $0 * scale }
-    static let columnTitles = ["Datum", "Tag", "Ort / Zeitzone", "Zeiten", "Pause", "Arbeit", "Reise passiv", "Soll",
-                               "Gut-schrift", "Saldo Tag", "Art", "Bemerkung", "Prüfung ArbZG"]
+    static func columnTitles(for ruleSet: RuleSet) -> [String] {
+        ["Datum", "Tag", "Ort / Zeitzone", "Zeiten", "Pause", "Arbeit", "Reise passiv", "Soll",
+         "Gut-schrift", "Saldo Tag", "Art", "Bemerkung", "Prüfung \(ruleSet.lawAbbreviation)"]
+    }
     /// Cell padding: 4 px in rows, 5 px × 4 px in the header row.
     static let cellPadding: CGFloat = 4 * scale
     static let headerPadding: CGFloat = 5 * scale

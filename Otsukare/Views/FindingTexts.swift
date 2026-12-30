@@ -4,9 +4,12 @@ import OtsukareCore
 extension FindingCode {
     /// One line for the findings card. `legalWorkSeconds` is the day's working time by law; the
     /// break total needs it to name the required breaks.
-    func localizedTitle(_ finding: Finding, legalWorkSeconds: Int = 0) -> String {
+    func localizedTitle(_ finding: Finding, legalWorkSeconds: Int = 0, rules: ComplianceRules = ComplianceRules()) -> String {
         let value = Hours.text(finding.seconds ?? 0)
         let related = finding.relatedDate.map(DateText.dayMonth) ?? ""
+        if rules.ruleSet != .germany, let title = ruleSetTitle(finding, value: value, legalWorkSeconds: legalWorkSeconds, rules: rules) {
+            return title
+        }
         switch self {
         case .maxDaily: return String(localized: "Arbeitszeit \(value) – über 10 h (§ 3)")
         case .longDay: return String(localized: "Arbeitszeit \(value) – über 8 h, braucht Ausgleich (§ 3)")
@@ -38,6 +41,58 @@ extension FindingCode {
         case .freeSundays: return String(localized: "Weniger als 15 freie Sonntage im Jahr möglich (§ 11)")
         case .restDeadlineSoon: return String(localized: "Ersatzruhetag fällig bis \(related) (§ 11)")
         case .restDeadlinePassed: return String(localized: "Ersatzruhetag nicht bis \(related) genommen (§ 11)")
+        case .weeklyMax: return String(localized: "Wochenarbeitszeit \(value)")
+        }
+    }
+
+    /// The title under Austrian or Swiss law, with the article that sets the limit; nil where the German
+    /// text still fits.
+    private func ruleSetTitle(_ finding: Finding, value: String, legalWorkSeconds: Int, rules: ComplianceRules) -> String? {
+        let limits = rules.limits
+        let austria = rules.ruleSet == .austria
+        switch self {
+        case .maxDaily:
+            let limit = StatementFormat.hoursLabel(limits.maxDailySeconds ?? 0)
+            return String(localized: "Arbeitszeit \(value) – über \(limit) (§ 9 AZG)")
+        case .longDay:
+            return String(localized: "Arbeitszeit \(value) – über 8 h, Überstunden (§ 3 AZG)")
+        case .breakTotal:
+            let required = Hours.text(limits.requiredBreak(forWork: legalWorkSeconds))
+            return austria ? String(localized: "Pausen \(value) – nötig sind \(required) (§ 11 AZG)")
+                           : String(localized: "Pausen \(value) – nötig sind \(required) (Art. 15 ArG)")
+        case .breaksUnpositioned:
+            return austria ? String(localized: "Pausen ohne Uhrzeit – Lage nicht prüfbar (§ 11 AZG)")
+                           : String(localized: "Pausen ohne Uhrzeit – Lage nicht prüfbar (Art. 15 ArG)")
+        case .restPeriod:
+            if austria { return String(localized: "Ruhezeit \(value) – unter 11 h (§ 12 AZG)") }
+            return finding.severity == .hint
+                ? String(localized: "Ruhezeit \(value) – unter 11 h, bis 8 h nur einmal pro Woche erlaubt (Art. 15a ArG)")
+                : String(localized: "Ruhezeit \(value) – unter 8 h (Art. 15a ArG)")
+        case .weeklyMax:
+            let limit = StatementFormat.hoursLabel(limits.weeklyMaxSeconds ?? 0)
+            return austria ? String(localized: "Wochenarbeitszeit \(value) – über \(limit) (§ 9 AZG)")
+                           : String(localized: "Wochenarbeitszeit \(value) – über \(limit) (Art. 9 ArG)")
+        case .sundayWork:
+            return String(localized: "Sonntagsarbeit \(value) – Ersatzruhe wird in diesem Regelsatz nicht geprüft")
+        case .holidayWork:
+            return String(localized: "Feiertagsarbeit \(value) – Ersatzruhe wird in diesem Regelsatz nicht geprüft")
+        case .missingLegalBasis: return String(localized: "Grundlage für Sonn- oder Feiertagsarbeit fehlt")
+        case .foreignWork:
+            let law = rules.ruleSet.lawName
+            return String(localized: "Arbeit im Ausland – geprüft nach \(law)")
+        default: return nil
+        }
+    }
+
+    /// Short label for the month row badge: names the problem.
+    func shortLabel(rules: ComplianceRules) -> String {
+        guard rules.ruleSet != .germany else { return shortLabel }
+        switch self {
+        case .maxDaily:
+            let limit = StatementFormat.hoursLabel(rules.limits.maxDailySeconds ?? 0)
+            return String(localized: "über \(limit)")
+        case .weeklyMax: return String(localized: "Woche zu lang")
+        default: return shortLabel
         }
     }
 
@@ -62,6 +117,7 @@ extension FindingCode {
         case .continuousWork: return String(localized: "über 6 h am Stück")
         case .restPeriod: return String(localized: "Ruhezeit zu kurz")
         case .restDeadlinePassed: return String(localized: "Ersatzruhe versäumt")
+        case .weeklyMax: return String(localized: "Woche zu lang")
         case .longDay, .lateEntry, .travelFatigue, .sundayWork, .holidayWork, .foreignWork:
             return String(localized: "Hinweis")
         }

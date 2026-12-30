@@ -480,9 +480,9 @@ struct EntrySheet: View {
             .accessibilityIdentifier("sheetBalance")
             if documented, entry.kind.hasTimes {
                 if let violation = check.findings.first(where: { $0.severity == .violation }) {
-                    Label(violation.code.shortLabel, systemImage: "exclamationmark.octagon.fill").foregroundStyle(Theme.negativeText)
+                    Label(violation.code.shortLabel(rules: store.rules(on: date)), systemImage: "exclamationmark.octagon.fill").foregroundStyle(Theme.negativeText)
                 } else if let warning = check.findings.first(where: { $0.severity == .warning }) {
-                    Label(warning.code.shortLabel, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.warningText)
+                    Label(warning.code.shortLabel(rules: store.rules(on: date)), systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.warningText)
                 } else {
                     Label("Prüfung ArbZG: ok", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.positiveText)
                 }

@@ -43,7 +43,10 @@ public enum RestObligations {
         }
 
         var obligations: [RestObligation] = []
-        for day in days.sorted(by: { $0.date < $1.date }) where policy.documents(day.date) {
+        // Replacement rest for Sunday and holiday work is the German regime; Austria and Switzerland
+        // have their own rules, which are not checked yet.
+        for day in days.sorted(by: { $0.date < $1.date })
+        where policy.documents(day.date) && policy.version(on: day.date)?.rules.limits.isGermanSundayRegime == true {
             guard (legalWork[day.date] ?? 0) > 0 else { continue }
             let sunday = day.date.weekday == 1
             guard sunday || isHoliday(day.date) else { continue }

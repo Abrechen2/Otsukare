@@ -10,6 +10,12 @@ public enum StatementFormat {
         return "\(minutes / 60):" + String(format: "%02d", minutes % 60)
     }
 
+    /// "10 h", "5,5 h": whole hours without decimals, halves with a decimal comma.
+    public static func hoursLabel(_ seconds: Int) -> String {
+        let halves = Int((Double(seconds) / 1800).rounded())
+        return halves % 2 == 0 ? "\(halves / 2) h" : "\(halves / 2),5 h"
+    }
+
     /// "+1:15", "−1:30" (typographic minus), "0:00".
     public static func signed(_ seconds: Int) -> String {
         let minutes = Int((Double(seconds) / 60).rounded())
@@ -51,6 +57,8 @@ struct StatementCheck {
     let findings: [Finding]
     let obligations: [RestObligation]
     let today: LocalDate
+    /// The limits of the rule set that governs the day, for the numbers in the texts.
+    var limits: LegalLimits = RuleSet.germany.limits
 
     private var violations: [Finding] { findings.filter { $0.severity == .violation } }
     private var ownObligation: RestObligation? { obligations.first { $0.workDate == date } }
@@ -78,10 +86,12 @@ struct StatementCheck {
             head = obligations.contains { $0.fulfilledOn == date } ? "Ersatzruhetag erfüllt" : "Ersatzruhetag ohne Zuordnung"
         }
         if head == nil, let legalWork {
-            if date.weekday == 7 {
+            if date.weekday == 7 && limits.isGermanSundayRegime {
                 head = "ok (Samstag: kein Ersatzruhetag)"
             } else {
-                head = legalWork > ComplianceCheck.nineHours ? "ok (über 9 h: 45 min Pause)" : "ok"
+                let top = limits.breakStages.last
+                head = top.map { legalWork > $0.over && limits.breakStages.count > 1 } == true
+                    ? "ok (über \(StatementFormat.hoursLabel(top!.over)): \(top!.required / 60) min Pause)" : "ok"
             }
             if let restBefore, restBefore < Self.shortRestSeconds, head?.hasPrefix("ok") == true {
                 head! += "; Ruhezeit \(StatementFormat.hours(restBefore)) h"
@@ -94,11 +104,12 @@ struct StatementCheck {
 
     private func violationText(_ finding: Finding, legalWork: Int) -> String {
         switch finding.code {
-        case .maxDaily: return "über 10 h"
+        case .maxDaily: return "über \(StatementFormat.hoursLabel(limits.maxDailySeconds ?? 0))"
         case .breakTotal:
-            let required = legalWork > ComplianceCheck.nineHours ? 2700 : 1800
+            let required = limits.requiredBreak(forWork: legalWork)
             return "Pause \((required - (finding.seconds ?? 0)) / 60) min zu kurz"
-        case .continuousWork: return "über 6 h ohne Pause"
+        case .continuousWork: return "über \(StatementFormat.hoursLabel(limits.maxContinuousSeconds ?? 0)) ohne Pause"
+        case .weeklyMax: return "Wochenarbeitszeit \(StatementFormat.hours(finding.seconds ?? 0)) h über \(StatementFormat.hoursLabel(limits.weeklyMaxSeconds ?? 0))"
         case .restPeriod: return "Ruhezeit nur \(StatementFormat.hours(finding.seconds ?? 0)) h"
         default: return finding.code.rawValue
         }

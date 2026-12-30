@@ -6,8 +6,12 @@ extension CheckContext {
     /// Rest between the last legal-work end of the previous working day (up to two days back) and
     /// the first legal-work start of this day, in absolute time; reported on the later day.
     func restFinding(_ day: WorkDay) -> Finding? {
-        guard let rest = restBefore(day), rest.seconds < ComplianceCheck.restSeconds else { return nil }
-        return Finding(code: .restPeriod, date: day.record.date, seconds: rest.seconds, relatedDate: rest.date)
+        let limits = limits(on: day.record.date)
+        guard let rest = restBefore(day), rest.seconds < limits.restSeconds else { return nil }
+        // Where the law allows a shorter rest now and then, only a rest below that floor is a violation.
+        let reduced = limits.reducedRestFloorSeconds.map { rest.seconds >= $0 } == true
+        return Finding(code: .restPeriod, severity: reduced ? .hint : nil, date: day.record.date,
+                       seconds: rest.seconds, relatedDate: rest.date)
     }
 
     /// Rest since the last legal-work end of the previous working day (up to two days back); nil
@@ -42,7 +46,7 @@ extension CheckContext {
             }.first
             guard let (nextDate, start) = next else { continue }
             let gap = Int(start.timeIntervalSince(dayEnd).rounded())
-            if gap < ComplianceCheck.restSeconds {
+            if gap < limits(on: date).restSeconds {
                 return Finding(code: .travelFatigue, date: date, seconds: gap, relatedDate: nextDate)
             }
         }
@@ -71,7 +75,8 @@ extension CheckContext {
     /// Reported on working days only when above 8 h: a hint while part of the period is not
     /// documented, a warning once the full period is.
     func averageFinding(_ day: WorkDay) -> Finding? {
-        guard day.legalWork > 0, let average = average24Weeks(through: day.record.date),
+        guard limits(on: day.record.date).isGermanSundayRegime, day.legalWork > 0,
+              let average = average24Weeks(through: day.record.date),
               average.seconds > ComplianceCheck.longDaySeconds else { return nil }
         return Finding(code: .average24Weeks, severity: average.complete ? .warning : .hint, date: day.record.date,
                        seconds: average.seconds)
@@ -105,7 +110,7 @@ extension CheckContext {
     /// (Sundays without legal work, unrecorded ones counting as free).
     func freeSundaysFinding(_ day: WorkDay) -> Finding? {
         let date = day.record.date
-        guard date.weekday == 1, day.legalWork > 0 else { return nil }
+        guard let free = limits(on: date).freeSundaysPerYear, date.weekday == 1, day.legalWork > 0 else { return nil }
         var sunday = LocalDate(date.year, 1, 1)
         while sunday.weekday != 1 { sunday = sunday.adding(days: 1) }
         var total = 0, worked = 0
@@ -114,7 +119,25 @@ extension CheckContext {
             if sunday <= date && workDay(sunday).legalWork > 0 { worked += 1 }
             sunday = sunday.adding(days: 7)
         }
-        return total - worked == ComplianceCheck.freeSundaysPerYear - 1
+        return total - worked == free - 1
             ? Finding(code: .freeSundays, date: date) : nil
+    }
+
+    /// Reported once per calendar week (Monday to Sunday), on the first day on which the week's legal
+    /// work passes the weekly maximum of the rule set; later days of that week stay quiet. Missing
+    /// records count as no work.
+    func weeklyMaxFinding(_ day: WorkDay) -> Finding? {
+        let date = day.record.date
+        guard let max = limits(on: date).weeklyMaxSeconds, day.legalWork > 0 else { return nil }
+        let monday = date.adding(days: -((date.weekday + 5) % 7))
+        var total = 0, before = 0
+        for offset in 0...6 {
+            let current = monday.adding(days: offset)
+            if current > date { break }
+            let work = workDay(current).legalWork
+            total += work
+            if current < date { before += work }
+        }
+        return total > max && before <= max ? Finding(code: .weeklyMax, date: date, seconds: total) : nil
     }
 }

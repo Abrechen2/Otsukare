@@ -8,16 +8,17 @@ struct DayChecklistSection: View {
     let passed: [DayCheckItem]
     let hints: [Finding]
     let legalWorkSeconds: Int
+    var rules = ComplianceRules()
 
     var body: some View {
         if !passed.isEmpty || !hints.isEmpty {
-            Section("Prüfung ArbZG") {
+            Section(String(localized: "Prüfung \(rules.ruleSet.lawAbbreviation)")) {
                 ForEach(passed, id: \.self) { item in
                     row(Text("✓").foregroundStyle(Theme.positiveText), Text(Self.text(item, zone: zone(of: item))))
                 }
                 ForEach(hints, id: \.self) { finding in
                     row(Text("i").foregroundStyle(Theme.secondaryText),
-                        Text(finding.code.localizedTitle(finding, legalWorkSeconds: legalWorkSeconds))
+                        Text(finding.code.localizedTitle(finding, legalWorkSeconds: legalWorkSeconds, rules: rules))
                             .foregroundStyle(.primary.opacity(0.85)))
                 }
             }

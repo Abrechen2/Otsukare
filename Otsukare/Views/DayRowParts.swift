@@ -103,13 +103,13 @@ struct FindingBadges: View {
     var body: some View {
         HStack(spacing: 6) {
             if let violation = findings.first(where: { $0.severity == .violation }) {
-                badge(FindingBadge(text: violation.code.shortLabel, severity: .violation))
+                badge(FindingBadge(text: violation.code.shortLabel(rules: store.rules(on: date)), severity: .violation))
                 // Next to the late tag the detail would push the badge onto two lines.
                 if violation.code == .breakTotal && !findings.contains(where: { $0.code == .lateEntry }) {
                     Text(breakDetail(violation)).font(.caption).foregroundStyle(Theme.secondaryText)
                 }
             } else if let warning = findings.first(where: { $0.severity == .warning && $0.code != .missingRecord }) {
-                badge(FindingBadge(text: warning.code.shortLabel, severity: .warning))
+                badge(FindingBadge(text: warning.code.shortLabel(rules: store.rules(on: date)), severity: .warning))
             }
             if findings.contains(where: { $0.code == .lateEntry }), let recorded = lastRecorded {
                 FindingBadge(text: String(localized: "nachgetragen \(recorded.formatted(.dateTime.day().month(.defaultDigits)))"),
@@ -121,7 +121,7 @@ struct FindingBadges: View {
 
     /// "30 von 45 min": the breaks taken and the breaks required (§ 4).
     private func breakDetail(_ finding: Finding) -> String {
-        let required = store.legalWork(day) > 32_400 ? 45 : 30
+        let required = store.rules(on: date).limits.requiredBreak(forWork: store.legalWork(day)) / 60
         return String(localized: "\((finding.seconds ?? 0) / 60) von \(required) min")
     }
 

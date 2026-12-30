@@ -89,9 +89,9 @@ struct MonthCloseCheck: View {
             }
             row(String(localized: "ok"), String(localized: "Ruhezeiten, Pausen an \(statement.okWorkdays) Arbeitstagen"), Theme.positiveText, Theme.positiveBackground)
         } header: {
-            Text("Prüfung ArbZG")
+            Text("Prüfung \(statement.rules.ruleSet.lawAbbreviation)")
         } footer: {
-            Text(LegalNotice.text)
+            Text(LegalNotice.text(for: statement.rules.ruleSet))
         }
     }
 

@@ -27,8 +27,9 @@ struct StatementRowBuilder {
         let target = account.targetSeconds
         let delta = account.deltaSeconds
         let freeDay = date.isWeekend || holiday != nil
+        let limits = settings.compliance?.version(on: date)?.rules.limits ?? RuleSet.germany.limits
         let check = StatementCheck(date: date, review: day.review, findings: findings[date] ?? [],
-                                   obligations: obligations, today: today)
+                                   obligations: obligations, today: today, limits: limits)
         let checkText = check.text(legalWork: timed ? account.legalWorkSeconds : nil,
                                    isReplacementRest: day.entries.contains { $0.kind == .replacementRest },
                                    restBefore: restBefore[date])

@@ -1,5 +1,7 @@
 # Working-time documentation (ArbZG mode)
 
+Other countries: see [rule-sets.md](rule-sets.md).
+
 An optional mode for people whose employer asks for a monthly working-time
 record under the German Working Time Act (*Arbeitszeitgesetz*, ArbZG). It is
 **off by default**; as long as it is off, Otsukare behaves as it does without it.

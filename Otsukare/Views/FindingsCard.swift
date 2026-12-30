@@ -12,6 +12,7 @@ enum FindingsField: Hashable { case reason, basis }
 struct FindingsCard: View {
     let findings: [Finding]
     let legalWorkSeconds: Int
+    var rules = ComplianceRules()
     @Binding var review: DayReview
     var focus: FocusState<FindingsField?>.Binding
     let markTravel: () -> Void
@@ -109,7 +110,7 @@ struct FindingsCard: View {
             title(legalWorkSeconds > 36_000
                   ? String(localized: "\(Hours.text(legalWorkSeconds)) Arbeit – über 10 h")
                   : String(localized: "Bitte prüfen"), .warning)
-            Text(finding.code.localizedTitle(finding))
+            Text(finding.code.localizedTitle(finding, rules: rules))
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
             Text("Passive Reise wird nach den Regeln des Arbeitgebers gutgeschrieben, zählt aber nicht als Arbeitszeit nach ArbZG.")
@@ -152,7 +153,7 @@ struct FindingsCard: View {
 
     private func lines(_ items: [Finding]) -> some View {
         ForEach(items, id: \.self) { finding in
-            Text(finding.code.localizedTitle(finding, legalWorkSeconds: legalWorkSeconds))
+            Text(finding.code.localizedTitle(finding, legalWorkSeconds: legalWorkSeconds, rules: rules))
                 .font(.subheadline)
                 .foregroundStyle(.primary.opacity(0.9))
                 .fixedSize(horizontal: false, vertical: true)
