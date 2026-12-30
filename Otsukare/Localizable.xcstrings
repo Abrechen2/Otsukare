@@ -9502,6 +9502,94 @@
           }
         }
       }
+    },
+    "Arbeit %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work %@"
+          }
+        }
+      }
+    },
+    "Nachweis nach %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documentation under %@"
+          }
+        }
+      }
+    },
+    "Zählt als Arbeitszeit (%@)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counts as working time (%@)"
+          }
+        }
+      }
+    },
+    "Reise als Arbeit: zählt nach %@ und für das Zeitkonto.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel as work: counts under %@ and for the account."
+          }
+        }
+      }
+    },
+    "Passive Reise: wird nach den Regeln des Arbeitgebers gutgeschrieben, ist keine Arbeitszeit nach %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passive travel: credited under your employer's rules, not working time under %@."
+          }
+        }
+      }
+    },
+    "Die gesetzlichen Grenzen nach %@ sind fest. Alles andere stellst du so ein, wie es mit deinem Arbeitgeber vereinbart ist.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The statutory limits under %@ are fixed. You set everything else as agreed with your employer."
+          }
+        }
+      }
+    },
+    "Reise %@ zählt als Arbeitszeit und ist in „Arbeit %@“ enthalten.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel %@ counts as working time and is included in “Work %@”."
+          }
+        }
+      }
+    },
+    "Im Alltag gibt es nur „Arbeit“. Otsukare fragt nach Reisezeit erst, wenn sie etwas ändert:\nüber %@, Pausen, Ruhezeit, Sonn- und Feiertage.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In everyday use there is only “Work”. Otsukare asks about travel time only when it changes something:\nover %@, breaks, rest, Sundays and holidays."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

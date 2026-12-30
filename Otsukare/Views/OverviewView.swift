@@ -27,7 +27,7 @@ struct OverviewView: View {
             List {
                 Section {
                     HStack {
-                        StatTile(hours: store.actualHours(days), title: "Ist", clock: clock)
+                        StatTile(hours: store.actualHours(days), title: "Ist", clock: clock, law: store.currentRules.ruleSet.lawAbbreviation)
                         StatTile(title: "Soll", value: Hours.plain(target, clock: clock))
                         StatTile(title: "Überstunden", value: Hours.signed(overtime, clock: clock),
                                  color: Theme.overtimeColor(overtime))

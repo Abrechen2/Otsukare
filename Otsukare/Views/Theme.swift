@@ -193,9 +193,9 @@ struct StatTile: View {
 
 extension StatTile {
     /// "Ist": the credit the balance is computed from, the ArbZG working time below where it differs.
-    init(hours: ActualHours, title: LocalizedStringKey, clock: Bool = false) {
+    init(hours: ActualHours, title: LocalizedStringKey, clock: Bool = false, law: String = "ArbZG") {
         self.init(title: title, value: Hours.plain(hours.actualSeconds, clock: clock),
-                  caption: hours.legalWorkCaptionSeconds.map { String(localized: "ArbZG \(Hours.plain($0, clock: clock))") })
+                  caption: hours.legalWorkCaptionSeconds.map { String(localized: "\(law) \(Hours.plain($0, clock: clock))") })
     }
 }
 

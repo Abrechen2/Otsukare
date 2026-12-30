@@ -19,8 +19,8 @@ struct DocumentedSummarySection: View {
                 if passive == 0 {
                     SummaryValue(title: "Soll", value: StatementFormat.hours(store.target(record)), id: "dayTarget")
                 }
-                SummaryValue(title: "Arbeit ArbZG", value: StatementFormat.hours(account.legalWorkSeconds), id: "dayLegalWork",
-                             color: account.legalWorkSeconds > Self.maxDailySeconds ? Theme.negativeText : .primary)
+                SummaryValue(title: "Arbeit \(rules.ruleSet.lawAbbreviation)", value: StatementFormat.hours(account.legalWorkSeconds), id: "dayLegalWork",
+                             color: account.legalWorkSeconds > (rules.limits.maxDailySeconds ?? .max) ? Theme.negativeText : .primary)
                 if passive > 0 {
                     SummaryValue(title: "Reise passiv", value: StatementFormat.hours(passive), id: "dayTravel",
                                  color: Theme.travelText)
@@ -36,7 +36,7 @@ struct DocumentedSummarySection: View {
                     .accessibilityIdentifier("dayTarget")
             }
             if account.legalTravelSeconds > 0 {
-                Text("Reise \(StatementFormat.hours(account.legalTravelSeconds)) zählt als Arbeitszeit und ist in „Arbeit ArbZG“ enthalten.")
+                Text("Reise \(StatementFormat.hours(account.legalTravelSeconds)) zählt als Arbeitszeit und ist in „Arbeit \(rules.ruleSet.lawAbbreviation)“ enthalten.")
                     .font(.caption).foregroundStyle(Theme.secondaryText)
                     .accessibilityIdentifier("dayLegalTravel")
             }
@@ -48,7 +48,7 @@ struct DocumentedSummarySection: View {
     }
 
     /// § 3 ArbZG: more than 10 hours a day is a violation.
-    private static let maxDailySeconds = 36_000
+    private var rules: ComplianceRules { store.rules(on: record.date) }
 }
 
 private struct SummaryValue: View {
@@ -72,6 +72,7 @@ private struct SummaryValue: View {
 struct TimelineSection: View {
     @Environment(AppStore.self) private var store
     @Binding var record: DayRecord
+    private var rules: ComplianceRules { store.rules(on: record.date) }
     let edit: (TimeEntry) -> Void
     /// The one entry sheet: any kind of entry, also day types and categories.
     let addEntry: () -> Void
@@ -116,7 +117,7 @@ struct TimelineSection: View {
         } footer: {
             if asksForTravel {
                 // The list on its own line, so "Ruhezeit" is not hyphenated at a line end.
-                Text("Im Alltag gibt es nur „Arbeit“. Otsukare fragt nach Reisezeit erst, wenn sie etwas ändert:\nüber 10 h, Pausen, Ruhezeit, Sonn- und Feiertage.")
+                Text("Im Alltag gibt es nur „Arbeit“. Otsukare fragt nach Reisezeit erst, wenn sie etwas ändert:\nüber \(StatementFormat.hoursLabel(rules.limits.travelQuestionSeconds)), Pausen, Ruhezeit, Sonn- und Feiertage.")
             } else if let restAfter {
                 Text("\(RestText.footer(restAfter)) Zeitzone automatisch vom iPhone, änderbar.")
                     .accessibilityIdentifier("restAfter")
@@ -221,7 +222,7 @@ struct TimelineSection: View {
     /// "Zählt als Arbeitszeit (ArbZG)" right in a travel block, with how the travel is credited.
     private func travelToggle(_ entry: TimeEntry) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Toggle("Zählt als Arbeitszeit (ArbZG)", isOn: Binding(
+            Toggle("Zählt als Arbeitszeit (\(rules.ruleSet.lawAbbreviation))", isOn: Binding(
                 get: { entry.details?.countsAsLegalWork == true },
                 set: { value in update(entry.id) { $0.details?.countsAsLegalWork = value } }))
                 .font(.footnote)

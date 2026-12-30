@@ -9,9 +9,11 @@ struct ComplianceSettingsSections: View {
     /// Stored days, for the warning about past workdays without an entry.
     var days: [DayRecord] = []
 
+    private var ruleSet: RuleSet { settings.compliance?.currentRules.ruleSet ?? .germany }
+
     var body: some View {
         Section {
-            Toggle("Nachweis nach ArbZG", isOn: switchBinding)
+            Toggle("Nachweis nach \(ruleSet.lawAbbreviation)", isOn: switchBinding)
                 .accessibilityIdentifier("complianceToggle")
             if settings.compliance != nil, isOn {
                 lockableDate("Nachweis ab", documentationFrom, locked: settings.isDocumentationStartLocked,
@@ -45,7 +47,9 @@ struct ComplianceSettingsSections: View {
             } header: {
                 Text("Vereinbarung mit dem Arbeitgeber")
             } footer: {
-                Text("Die gesetzlichen Grenzen (10 h, Pausen, 11 h Ruhezeit) sind fest. Alles andere stellst du so ein, wie es mit deinem Arbeitgeber vereinbart ist.")
+                Text(ruleSet == .germany
+                     ? "Die gesetzlichen Grenzen (10 h, Pausen, 11 h Ruhezeit) sind fest. Alles andere stellst du so ein, wie es mit deinem Arbeitgeber vereinbart ist."
+                     : "Die gesetzlichen Grenzen nach \(ruleSet.lawAbbreviation) sind fest. Alles andere stellst du so ein, wie es mit deinem Arbeitgeber vereinbart ist.")
             }
             openingBalanceSection
         } else if !settings.scheduleChanges.isEmpty {

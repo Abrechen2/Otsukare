@@ -39,6 +39,10 @@ public struct LegalLimits: Hashable, Sendable {
     /// Ascending; the stage with the highest `over` below the day's work applies.
     public var breakStages: [BreakStage]
     /// A pause shorter than this does not count as a break part.
+    /// The working time from which asking about travel time matters: the daily maximum, or 8 h where
+    /// the law has none.
+    public var travelQuestionSeconds: Int { maxDailySeconds ?? longDaySeconds ?? 28_800 }
+
     public var minimumBreakPart: Int
     /// Legal work without a break above this is a violation; nil = no such rule.
     public var maxContinuousSeconds: Int?

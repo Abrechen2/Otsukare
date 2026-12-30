@@ -147,7 +147,7 @@ struct DayEditorView: View {
                 StatTile(title: "Soll", value: HoursFormat.plain(target),
                          caption: preview.entries.isEmpty && target == 0 && preview.targetSeconds > 0
                             ? String(localized: "Wochenplan \(HoursFormat.plain(preview.targetSeconds))") : nil)
-                StatTile(hours: store.actualHours([preview]), title: "Ist")
+                StatTile(hours: store.actualHours([preview]), title: "Ist", law: store.rules(on: date).ruleSet.lawAbbreviation)
                 StatTile(title: "Überstunden", value: HoursFormat.signed(store.overtime(preview)),
                          color: Theme.overtimeColor(store.overtime(preview)))
             }

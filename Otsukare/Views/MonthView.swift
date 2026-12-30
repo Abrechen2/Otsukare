@@ -370,7 +370,7 @@ struct DayRow: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(Hours.plain(hours.actualSeconds, clock: documented)).font(.subheadline.monospacedDigit())
                     if let legalWork = hours.legalWorkCaptionSeconds {
-                        Text("ArbZG \(Hours.plain(legalWork, clock: documented))")
+                        Text("\(store.rules(on: day.date).ruleSet.lawAbbreviation) \(Hours.plain(legalWork, clock: documented))")
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(Theme.secondaryText)
                     }
@@ -401,7 +401,7 @@ struct MonthSummaryCard: View {
         let mode = store.settings.compliance?.isOn == true
         VStack(spacing: 8) {
             HStack {
-                StatTile(hours: store.actualHours(days), title: "Ist Monat", clock: mode)
+                StatTile(hours: store.actualHours(days), title: "Ist Monat", clock: mode, law: store.currentRules.ruleSet.lawAbbreviation)
                 StatTile(title: "Überstunden Monat", value: Hours.signed(monthOvertime, clock: mode),
                          color: Theme.overtimeColor(monthOvertime))
             }
@@ -409,9 +409,14 @@ struct MonthSummaryCard: View {
                 if mode {
                     StatTile(title: "Zeitkonto", value: StatementFormat.signed(store.overtimeTotal),
                              color: Theme.overtimeColor(store.overtimeTotal))
-                    StatTile(title: averageTitle, value: average.map { Hours.text($0.seconds) } ?? "–")
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("average24Weeks")
+                    if store.currentRules.ruleSet == .germany {
+                        StatTile(title: averageTitle, value: average.map { Hours.text($0.seconds) } ?? "–")
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("average24Weeks")
+                    } else {
+                        // The averaging rules of Austria (17 weeks) and Switzerland are not checked.
+                        StatTile(title: "Resturlaub heute", value: "\(HoursFormat.days(store.vacationBalance(on: today))) d")
+                    }
                 } else {
                     StatTile(title: "Überstundenkonto", value: HoursFormat.signed(store.overtimeTotal),
                              color: Theme.overtimeColor(store.overtimeTotal))

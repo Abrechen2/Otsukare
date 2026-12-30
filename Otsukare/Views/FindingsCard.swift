@@ -17,8 +17,7 @@ struct FindingsCard: View {
     var focus: FocusState<FindingsField?>.Binding
     let markTravel: () -> Void
 
-    /// The daily limit that makes the travel question matter: 10 h (ArbZG), 12 h (AZG); Swiss law has none, so 8 h.
-    private var longDayLimit: Int { rules.limits.maxDailySeconds ?? rules.limits.longDaySeconds ?? 28_800 }
+    private var longDayLimit: Int { rules.limits.travelQuestionSeconds }
     private var question: Finding? { findings.first { $0.code == .travelQuestion } }
     private var violations: [Finding] { findings.filter { $0.severity == .violation } }
     private var needsBasis: Bool {

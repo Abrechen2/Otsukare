@@ -236,6 +236,7 @@ struct EntrySheet: View {
     }
 
     private var effectText: String {
+        let law = store.rules(on: date).ruleSet.lawAbbreviation
         switch entry.kind {
         case .work, .separateTime:
             if entry.kind == .separateTime { return String(localized: "Getrennte Zeit: zählt nicht für Soll und Überstunden.") }
@@ -243,8 +244,8 @@ struct EntrySheet: View {
                 : String(localized: "Zählt als Arbeitszeit und für das Zeitkonto.")
         case .passiveTravel:
             return entry.details?.countsAsLegalWork == true
-                ? String(localized: "Reise als Arbeit: zählt nach ArbZG und für das Zeitkonto.")
-                : String(localized: "Passive Reise: wird nach den Regeln des Arbeitgebers gutgeschrieben, ist keine Arbeitszeit nach ArbZG.")
+                ? String(localized: "Reise als Arbeit: zählt nach \(law) und für das Zeitkonto.")
+                : String(localized: "Passive Reise: wird nach den Regeln des Arbeitgebers gutgeschrieben, ist keine Arbeitszeit nach \(law).")
         case .appointment: return String(localized: "Bezahlt: senkt das Soll des Tages um die Dauer, keine Minusstunden. Keine Arbeitszeit.")
         case .vacation: return String(localized: "Ganzer Tag Urlaub: Soll 0, der Urlaubsanspruch sinkt.")
         case .sick, .childSick: return String(localized: "Krank: Soll 0, keine Minusstunden.")
@@ -368,7 +369,7 @@ struct EntrySheet: View {
                 TextField("Ort, z. B. Musterstadt", text: placeBinding).accessibilityIdentifier("blockPlace")
             }
             if entry.kind == .passiveTravel {
-                Toggle("Zählt als Arbeitszeit (ArbZG)", isOn: Binding(
+                Toggle("Zählt als Arbeitszeit (\(store.rules(on: date).ruleSet.lawAbbreviation))", isOn: Binding(
                     get: { entry.details?.countsAsLegalWork ?? false },
                     set: {
                         if entry.details == nil { entry.details = EntryDetails() }

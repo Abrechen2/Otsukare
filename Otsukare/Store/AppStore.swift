@@ -85,6 +85,9 @@ final class AppStore {
     func legalWork(_ day: DayRecord) -> Int { account(day).legalWorkSeconds }
 
     /// The documentation rules in force on `date` (German defaults where none apply), for texts that name the law.
+    /// The rules in force today.
+    var currentRules: ComplianceRules { rules(on: .today()) }
+
     func rules(on date: LocalDate) -> ComplianceRules { settings.compliance?.version(on: date)?.rules ?? ComplianceRules() }
 
     /// "Ist" of days: the credit the balance is computed from, with the ArbZG time where it differs.
