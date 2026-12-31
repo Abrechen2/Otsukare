@@ -55,7 +55,7 @@ final class ComplianceSettingsUITests: XCTestCase {
         // (owner decision D1).
         app.navigationBars.buttons.element(boundBy: 0).tap() // editor
         let off = app.switches["complianceToggle"]
-        for _ in 0..<8 where !(off.exists && off.isHittable) { app.swipeDown() }
+        clearOfNavigationBar(off, in: app)
         flip(off)
         XCTAssertTrue(shows(app, "Der Nachweis wird komplett entfernt"))
         XCTAssertFalse(app.buttons["scheduleChanges"].exists, "no planned change left")
@@ -145,6 +145,18 @@ final class ComplianceSettingsUITests: XCTestCase {
             swipes += 1
         }
         XCTAssertTrue(element.exists, "\(element) not found")
+    }
+
+    /// Like `reveal`, but also drags the element down from under the navigation bar: a row under the bar
+    /// counts as hittable, yet the tap hits the bar (here its close button, which dismissed the editor).
+    private func clearOfNavigationBar(_ element: XCUIElement, in app: XCUIApplication) {
+        reveal(element, in: app)
+        var drags = 0
+        while element.frame.minY <= 140 && drags < 4 {
+            let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            middle.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)))
+            drags += 1
+        }
     }
 
     private func shows(_ app: XCUIApplication, _ text: String) -> Bool {

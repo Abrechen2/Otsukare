@@ -14,7 +14,9 @@ extension XCUIApplication {
     /// Mehr > Automatik > Automatisch per Ort (the Mehr tab must be open).
     func openOfficeSettings() {
         buttons["automatic"].tap()
-        buttons["officeSettings"].tap()
+        let office = buttons["officeSettings"]
+        XCTAssertTrue(office.waitForExistence(timeout: 10), "office row on the Automatik screen")
+        office.tap()
     }
 
     /// Taps "festhalten" for a month statement and confirms the dialog.
