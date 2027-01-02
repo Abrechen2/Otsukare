@@ -77,7 +77,7 @@ final class MonthSelectionUITests: XCTestCase {
         XCTAssertTrue(waitFor { !row.label.contains(QuickWorkdayUITests.times(day)) }, "undo empties the day again")
         startSelection(app)
         scrollIntoView(row, in: app)
-        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap() // the top edge: the bar overlaps the bottom
+        tickRow(row)
         app.buttons["bookOffice"].tap()
         XCTAssertTrue(waitFor { row.label.contains(QuickWorkdayUITests.times(day)) })
 
@@ -108,6 +108,15 @@ final class MonthSelectionUITests: XCTestCase {
         while !row.isHittable && tries < 4 {
             app.swipeUp()
             tries += 1
+        }
+    }
+
+    /// Ticks a day. The last day of a month can sit under the selection bar, so the tap moves up the row
+    /// from the middle to its top edge until the day is ticked.
+    private func tickRow(_ row: XCUIElement) {
+        for offset in [0.5, 0.3, 0.15, 0.05] {
+            row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: offset)).tap()
+            if row.isSelected { return }
         }
     }
 
