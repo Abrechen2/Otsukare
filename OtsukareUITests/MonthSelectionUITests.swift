@@ -86,6 +86,54 @@ final class MonthSelectionUITests: XCTestCase {
         XCTAssertFalse(row.isEnabled, "a day with entries is not selectable")
     }
 
+    /// The last day of a month can be ticked: the list ends above the selection bar, not under it.
+    func testLastDayOfMonthIsNotUnderTheSelectionBar() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launchEnvironment = ["OTSUKARE_COMPLIANCE": "1", "OTSUKARE_COMPLIANCE_FROM": Self.iso(Self.lastMonthStart)]
+        app.launch()
+        let previous = app.buttons["Vorheriger Monat"]
+        XCTAssertTrue(previous.waitForExistence(timeout: 5))
+        previous.tap()
+        let last = Calendar.current.date(byAdding: .day, value: -1,
+                                         to: Calendar.current.date(byAdding: .month, value: 1, to: Self.lastMonthStart)!)!
+        let row = app.dayRow(Self.iso(last))
+        startSelection(app)
+        // Ticking days grows the bar (count, break and late notices): the list must follow.
+        app.buttons["selectAllEmpty"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["selectionBreakNotice"].waitForExistence(timeout: 5))
+        for _ in 0..<6 where !row.isHittable { app.swipeUp() }
+        app.swipeUp()
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let bar = app.staticTexts["selectionCount"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        XCTAssertLessThanOrEqual(row.frame.maxY, bar.frame.minY, "the last row ends above the selection bar")
+        // "Leere Tage auswählen" ticked it already: the tap takes the tick away, then gives it back.
+        XCTAssertTrue(row.isSelected)
+        row.tap()
+        XCTAssertFalse(row.isSelected, "the last day of the month can be tapped")
+        row.tap()
+        XCTAssertTrue(row.isSelected)
+    }
+
+    /// With the month card unfolded the list still ends above it.
+    func testLastRowEndsAboveTheUnfoldedMonthCard() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        let details = app.buttons["monthDetails"]
+        XCTAssertTrue(details.waitForExistence(timeout: 5))
+        details.tap()
+        let calendar = Calendar.current
+        let thisMonth = calendar.date(from: calendar.dateComponents([.year, .month], from: Date()))!
+        let last = calendar.date(byAdding: .day, value: -1, to: calendar.date(byAdding: .month, value: 1, to: thisMonth)!)!
+        let row = app.dayRow(Self.iso(last))
+        for _ in 0..<8 where !row.exists { app.swipeUp() }
+        app.swipeUp()
+        XCTAssertTrue(row.exists)
+        XCTAssertLessThanOrEqual(row.frame.maxY, details.frame.minY, "the last row ends above the month card")
+    }
+
     private func waitFor(_ condition: () -> Bool) -> Bool {
         for _ in 0..<20 {
             if condition() { return true }
