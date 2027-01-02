@@ -15,19 +15,34 @@ public struct Visit: Codable, Hashable, Sendable {
 /// start = first arrival, end = last departure, both rounded to 5 minutes; visits under one hour
 /// are ignored; odd results are kept but flagged as uncertain.
 public enum LocationDay {
-    /// The stays that may still make an entry on `date`: a day whose automatic entries the user deleted
-    /// ignores the stays that had begun by then; a stay that begins later is a new one.
-    public static func undismissed(_ visits: [Visit], on date: LocalDate, dismissedAt: Date?, calendar: Calendar) -> [Visit] {
-        guard let dismissedAt else { return visits }
-        return visits.filter { LocalDate(date: $0.arrival, calendar: calendar) != date || $0.arrival > dismissedAt }
+    /// Entries of the day are rounded to five minutes (documented days are exact), so a stay belongs to an
+    /// entry when it reaches this far outside the entry's span.
+    static let dismissalTolerance = 150
+
+    /// The stays that may still make an entry: those that belong to an automatic entry the user deleted
+    /// are left out. A stay belongs to a deleted entry when it overlaps the entry's span; a running entry
+    /// takes the stays that had begun when it was deleted. A stay that begins later is a new one, and
+    /// stays next to the span stay.
+    public static func undismissed(_ visits: [Visit], dismissals: [DismissedAutomaticSpan], calendar: Calendar) -> [Visit] {
+        guard !dismissals.isEmpty else { return visits }
+        return visits.filter { visit in
+            let date = LocalDate(date: visit.arrival, calendar: calendar)
+            let arrival = seconds(of: visit.arrival, from: date, calendar: calendar)
+            let departure = visit.departure.map { seconds(of: $0, from: date, calendar: calendar) }
+            return !dismissals.contains { span in
+                guard span.date == date else { return false }
+                let end = span.endSeconds ?? seconds(of: span.at, from: date, calendar: calendar)
+                return arrival <= end + dismissalTolerance && (departure ?? Int.max) >= span.startSeconds - dismissalTolerance
+            }
+        }
     }
 
-    /// True when `after` lacks an automatic entry `before` still had: the user deleted it. Confirming or
+    /// The automatic entries `before` had that `after` lacks: the user deleted them. Confirming or
     /// changing an entry keeps its id, and a recomputation is not a deletion (it does not pass through here).
-    public static func deletedAutomatic(before: DayRecord?, after: DayRecord) -> Bool {
-        guard let before else { return false }
+    public static func deletedAutomatic(before: DayRecord?, after: DayRecord) -> [TimeEntry] {
+        guard let before else { return [] }
         let kept = Set(after.entries.map(\.id))
-        return before.entries.contains { $0.isUnconfirmedAutomatic && !kept.contains($0.id) }
+        return before.entries.filter { $0.isUnconfirmedAutomatic && !kept.contains($0.id) }
     }
 
     public static let minimumVisit: TimeInterval = 3600

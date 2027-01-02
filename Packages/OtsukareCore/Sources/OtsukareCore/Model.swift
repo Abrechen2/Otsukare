@@ -368,9 +368,9 @@ public struct Settings: Codable, Hashable, Sendable {
     public var listRemarkInsteadOfBreak: Bool
     /// How the employer treats 24 and 31 December; nil = ordinary workdays.
     public var yearEndDays: YearEndDays?
-    /// Days whose automatic entries the user deleted, with the moment: the stays known then no longer
-    /// make an entry (see `LocationDay.undismissed`). Only the recent days are kept.
-    public var dismissedAutomatic: [DismissedAutomaticDay]
+    /// Automatic entries the user deleted: the stays that belong to one no longer make an entry
+    /// (see `LocationDay.undismissed`). Only the recent days are kept.
+    public var dismissedAutomatic: [DismissedAutomaticSpan]
 
     public init(jobName: String, initialOvertimeSeconds: Int, anchor: VacationAnchor,
                 entitlementPerYear: Double, schedule: WeekSchedule, holidayRegion: HolidayRegion,
@@ -379,7 +379,7 @@ public struct Settings: Codable, Hashable, Sendable {
                 holidayOptions: HolidayOptions = HolidayOptions(), statements: [MonthStatement] = [],
                 presets: PresetSettings = PresetSettings(), blocks: BlockSettings = BlockSettings(),
                 statementDesign: StatementDesign = StatementDesign(), listRemarkInsteadOfBreak: Bool = false,
-                dismissedAutomatic: [DismissedAutomaticDay] = []) {
+                dismissedAutomatic: [DismissedAutomaticSpan] = []) {
         self.dismissedAutomatic = dismissedAutomatic
         self.listRemarkInsteadOfBreak = listRemarkInsteadOfBreak
         self.statementDesign = statementDesign
@@ -430,7 +430,7 @@ public struct Settings: Codable, Hashable, Sendable {
         statementDesign = try c.decodeIfPresent(StatementDesign.self, forKey: .statementDesign) ?? StatementDesign()
         listRemarkInsteadOfBreak = try c.decodeIfPresent(Bool.self, forKey: .listRemarkInsteadOfBreak) ?? false
         yearEndDays = try c.decodeIfPresent(YearEndDays.self, forKey: .yearEndDays)
-        dismissedAutomatic = try c.decodeIfPresent([DismissedAutomaticDay].self, forKey: .dismissedAutomatic) ?? []
+        dismissedAutomatic = try c.decodeIfPresent([DismissedAutomaticSpan].self, forKey: .dismissedAutomatic) ?? []
     }
 
     /// Later fields are written only when set, so settings that never used them stay unchanged.
@@ -456,16 +456,19 @@ public struct Settings: Codable, Hashable, Sendable {
         if !dismissedAutomatic.isEmpty { try c.encode(dismissedAutomatic, forKey: .dismissedAutomatic) }
     }
 
-    /// The moment the user deleted the automatic entries of `date`, if they did.
-    public func automaticDismissed(on date: LocalDate) -> Date? {
-        dismissedAutomatic.first { $0.date == date }?.at
+    /// The deleted automatic entries of `date`.
+    public func automaticDismissals(on date: LocalDate) -> [DismissedAutomaticSpan] {
+        dismissedAutomatic.filter { $0.date == date }
     }
 
-    /// Remembers that the automatic entries of `date` were deleted at `time`. Days older than
-    /// `DismissedAutomaticDay.keepDays` are dropped: the stays behind them are gone as well.
-    public mutating func dismissAutomatic(on date: LocalDate, at time: Date) {
-        dismissedAutomatic.removeAll { $0.date == date || $0.date.days(until: date) > DismissedAutomaticDay.keepDays }
-        dismissedAutomatic.append(DismissedAutomaticDay(date: date, at: time))
+    /// Remembers that the user deleted the automatic `entry` of `date` at `time`. Spans older than
+    /// `DismissedAutomaticSpan.keepDays` are dropped: the stays behind them are gone as well.
+    public mutating func dismissAutomatic(_ entry: TimeEntry, on date: LocalDate, at time: Date) {
+        let span = DismissedAutomaticSpan(date: date, startSeconds: entry.startSeconds ?? 0,
+                                          endSeconds: entry.endSeconds, at: time)
+        dismissedAutomatic.removeAll { $0.date.days(until: date) > DismissedAutomaticSpan.keepDays }
+        dismissedAutomatic.removeAll { $0.date == date && $0.startSeconds == span.startSeconds && $0.endSeconds == span.endSeconds }
+        dismissedAutomatic.append(span)
     }
 
     public static let `default` = Settings(
@@ -478,14 +481,19 @@ public struct Settings: Codable, Hashable, Sendable {
     )
 }
 
-/// A day on which the user deleted the automatic entries, and when.
-public struct DismissedAutomaticDay: Codable, Hashable, Sendable {
+/// An automatic entry the user deleted: its time span on the day, and when it was deleted. An entry
+/// that was still running has no end; the stays that had begun by `at` belong to it.
+public struct DismissedAutomaticSpan: Codable, Hashable, Sendable {
     public var date: LocalDate
+    public var startSeconds: Int
+    public var endSeconds: Int?
     public var at: Date
     public static let keepDays = 60
 
-    public init(date: LocalDate, at: Date) {
+    public init(date: LocalDate, startSeconds: Int, endSeconds: Int?, at: Date) {
         self.date = date
+        self.startSeconds = startSeconds
+        self.endSeconds = endSeconds
         self.at = at
     }
 }

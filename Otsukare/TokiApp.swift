@@ -89,6 +89,7 @@ struct OtsukareApp: App {
             var settings = store.settings
             var rules = ComplianceRules()
             rules.autoBreakStartSeconds = 43200
+            if ProcessInfo.processInfo.environment["OTSUKARE_COMPLIANCE_EACH_STAY"] == "1" { rules.locationSpan = .eachStay }
             let from = ProcessInfo.processInfo.environment["OTSUKARE_COMPLIANCE_FROM"].flatMap(LocalDate.init(iso:)) ?? .today()
             settings.compliance = CompliancePolicy(versions: [
                 PolicyVersion(documentationFrom: from, accountRulesFrom: from, rules: rules),

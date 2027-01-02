@@ -162,14 +162,16 @@ final class AppStore {
         }
     }
 
-    /// The settings with the days whose automatic entries `records` delete, or nil when none. The stays
-    /// behind a deleted entry must not bring it back at the next launch or recomputation.
+    /// The settings with the automatic entries `records` delete, or nil when none. The stays behind a
+    /// deleted entry must not bring it back at the next launch or recomputation.
     private func settingsRememberingDeletedAutomatic(_ records: [DayRecord], before: [LocalDate: DayRecord]) -> Settings? {
         var new = settings
         var changed = false
-        for record in records where LocationDay.deletedAutomatic(before: before[record.date], after: record) {
-            new.dismissAutomatic(on: record.date, at: Date())
-            changed = true
+        for record in records {
+            for entry in LocationDay.deletedAutomatic(before: before[record.date], after: record) {
+                new.dismissAutomatic(entry, on: record.date, at: Date())
+                changed = true
+            }
         }
         return changed ? new : nil
     }
@@ -424,7 +426,7 @@ final class AppStore {
     /// Hand-made entries win: a day with any manual entry is never changed automatically.
     private func applyLocation(on date: LocalDate, onlyWithStays: Bool = false) {
         let visits = LocationDay.undismissed((try? context.fetch(FetchDescriptor<VisitModel>()))?.map(\.visit) ?? [],
-                                             on: date, dismissedAt: settings.automaticDismissed(on: date), calendar: .current)
+                                             dismissals: settings.automaticDismissals(on: date), calendar: .current)
         if onlyWithStays && !visits.contains(where: { LocalDate(date: $0.arrival, calendar: .current) == date }) {
             return
         }
