@@ -463,9 +463,9 @@ public struct Settings: Codable, Hashable, Sendable {
 
     /// Remembers that the user deleted the automatic `entry` of `date` at `time`. Spans older than
     /// `DismissedAutomaticSpan.keepDays` are dropped: the stays behind them are gone as well.
-    public mutating func dismissAutomatic(_ entry: TimeEntry, on date: LocalDate, at time: Date) {
-        let span = DismissedAutomaticSpan(date: date, startSeconds: entry.startSeconds ?? 0,
-                                          endSeconds: entry.endSeconds, at: time)
+    public mutating func dismissAutomatic(_ entry: TimeEntry, on date: LocalDate, at time: Date, rounded: Bool) {
+        let span = DismissedAutomaticSpan(date: date, startSeconds: entry.startSeconds ?? 0, endSeconds: entry.endSeconds,
+                                          at: time, toleranceSeconds: rounded ? LocationDay.roundingTolerance : nil)
         dismissedAutomatic.removeAll { $0.date.days(until: date) > DismissedAutomaticSpan.keepDays }
         dismissedAutomatic.removeAll { $0.date == date && $0.startSeconds == span.startSeconds && $0.endSeconds == span.endSeconds }
         dismissedAutomatic.append(span)
@@ -488,13 +488,17 @@ public struct DismissedAutomaticSpan: Codable, Hashable, Sendable {
     public var startSeconds: Int
     public var endSeconds: Int?
     public var at: Date
+    /// How far a stay may reach outside the span and still belong to it: the rounding of the entry's
+    /// times (ordinary days). Nil on a documented day, whose blocks are exact.
+    public var toleranceSeconds: Int?
     public static let keepDays = 60
 
-    public init(date: LocalDate, startSeconds: Int, endSeconds: Int?, at: Date) {
+    public init(date: LocalDate, startSeconds: Int, endSeconds: Int?, at: Date, toleranceSeconds: Int? = nil) {
         self.date = date
         self.startSeconds = startSeconds
         self.endSeconds = endSeconds
         self.at = at
+        self.toleranceSeconds = toleranceSeconds
     }
 }
 

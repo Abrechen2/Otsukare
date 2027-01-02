@@ -15,9 +15,9 @@ public struct Visit: Codable, Hashable, Sendable {
 /// start = first arrival, end = last departure, both rounded to 5 minutes; visits under one hour
 /// are ignored; odd results are kept but flagged as uncertain.
 public enum LocationDay {
-    /// Entries of the day are rounded to five minutes (documented days are exact), so a stay belongs to an
-    /// entry when it reaches this far outside the entry's span.
-    static let dismissalTolerance = 150
+    /// Entries of an ordinary day are rounded to five minutes (documented days are exact), so a stay
+    /// belongs to an entry when it reaches this far outside the entry's span.
+    public static let roundingTolerance = 150
 
     /// The stays that may still make an entry: those that belong to an automatic entry the user deleted
     /// are left out. A stay belongs to a deleted entry when it overlaps the entry's span; a running entry
@@ -32,17 +32,19 @@ public enum LocationDay {
             return !dismissals.contains { span in
                 guard span.date == date else { return false }
                 let end = span.endSeconds ?? seconds(of: span.at, from: date, calendar: calendar)
-                return arrival <= end + dismissalTolerance && (departure ?? Int.max) >= span.startSeconds - dismissalTolerance
+                let tolerance = span.toleranceSeconds ?? 0
+                return arrival <= end + tolerance && (departure ?? Int.max) >= span.startSeconds - tolerance
             }
         }
     }
 
-    /// The automatic entries `before` had that `after` lacks: the user deleted them. Confirming or
+    /// The entries made from stays (not template proposals) `before` had that `after` lacks: the user deleted
+    /// them. Confirming or
     /// changing an entry keeps its id, and a recomputation is not a deletion (it does not pass through here).
     public static func deletedAutomatic(before: DayRecord?, after: DayRecord) -> [TimeEntry] {
         guard let before else { return [] }
         let kept = Set(after.entries.map(\.id))
-        return before.entries.filter { $0.isUnconfirmedAutomatic && !kept.contains($0.id) }
+        return before.entries.filter { $0.isUnconfirmedAutomatic && $0.origin?.source == .location && !kept.contains($0.id) }
     }
 
     public static let minimumVisit: TimeInterval = 3600

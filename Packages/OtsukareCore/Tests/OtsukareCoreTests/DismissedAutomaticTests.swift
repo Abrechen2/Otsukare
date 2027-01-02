@@ -47,9 +47,11 @@ final class DismissedAutomaticTests: XCTestCase {
         XCTAssertTrue(LocationDay.deletedAutomatic(before: nil, after: after).isEmpty)
     }
 
-    private func span(_ start: (Int, Int), _ end: (Int, Int)?, deletedAt: Date) -> DismissedAutomaticSpan {
+    /// Exact (documented day) unless `rounded`.
+    private func span(_ start: (Int, Int), _ end: (Int, Int)?, deletedAt: Date, rounded: Bool = false) -> DismissedAutomaticSpan {
         DismissedAutomaticSpan(date: day, startSeconds: start.0 * 3600 + start.1 * 60,
-                               endSeconds: end.map { $0.0 * 3600 + $0.1 * 60 }, at: deletedAt)
+                               endSeconds: end.map { $0.0 * 3600 + $0.1 * 60 }, at: deletedAt,
+                               toleranceSeconds: rounded ? LocationDay.roundingTolerance : nil)
     }
 
     /// Only the stay behind the deleted short block goes; the morning's work stays, and a stay that
@@ -91,8 +93,28 @@ final class DismissedAutomaticTests: XCTestCase {
     /// Entries of an ordinary day are rounded to five minutes: a stay still belongs to its entry.
     func testRoundingDoesNotLoseTheStay() {
         let stay = Visit(arrival: at(day, 8, 32), departure: at(day, 16, 42))
-        let dismissals = [span((8, 35), (16, 40), deletedAt: at(day, 17, 0))]
+        let dismissals = [span((8, 35), (16, 40), deletedAt: at(day, 17, 0), rounded: true)]
         XCTAssertTrue(LocationDay.undismissed([stay], dismissals: dismissals, calendar: calendar).isEmpty)
+    }
+
+    /// A template proposal (swipe "Arbeit") is not a stay: deleting it must not hide the real office time.
+    func testDeletingATemplateProposalIsNoDeletionOfAStay() throws {
+        var before = try automaticRecord()
+        before.entries[0].origin = EntryOrigin(source: .template, uncertain: [])
+        var after = before
+        after.entries = []
+        XCTAssertTrue(LocationDay.deletedAutomatic(before: before, after: after).isEmpty)
+    }
+
+    /// On a documented day the blocks are exact: a stay two minutes from the deleted block stays.
+    func testExactDayKeepsAStayTwoMinutesAway() {
+        let morning = Visit(arrival: at(day, 7, 0), departure: at(day, 10, 0))
+        let short = Visit(arrival: at(day, 10, 2), departure: at(day, 10, 7))
+        let exact = [span((10, 2), (10, 7), deletedAt: at(day, 10, 30))]
+        XCTAssertEqual(LocationDay.undismissed([morning, short], dismissals: exact, calendar: calendar), [morning])
+        let rounded = [span((10, 0), (10, 5), deletedAt: at(day, 10, 30), rounded: true)]
+        XCTAssertEqual(LocationDay.undismissed([morning, short], dismissals: rounded, calendar: calendar), [],
+                       "an ordinary day rounds to five minutes and cannot tell them apart")
     }
 
     func testOtherDaysAreUntouched() {
@@ -105,7 +127,7 @@ final class DismissedAutomaticTests: XCTestCase {
     func testTheDismissalSurvivesABackupAndOldBackupsStillDecode() throws {
         var settings = Settings.default
         let entry = try XCTUnwrap(try automaticRecord().entries.first)
-        settings.dismissAutomatic(entry, on: day, at: at(day, 17, 30))
+        settings.dismissAutomatic(entry, on: day, at: at(day, 17, 30), rounded: true)
         let data = try JSONEncoder().encode(settings)
         let back = try JSONDecoder().decode(Settings.self, from: data)
         XCTAssertEqual(back.automaticDismissals(on: day).count, 1)
@@ -119,11 +141,11 @@ final class DismissedAutomaticTests: XCTestCase {
     func testOnlyRecentDaysAreKeptAndTheSameSpanIsNotKeptTwice() throws {
         var settings = Settings.default
         let entry = try XCTUnwrap(try automaticRecord().entries.first)
-        settings.dismissAutomatic(entry, on: day, at: at(day, 17, 0))
-        settings.dismissAutomatic(entry, on: day.adding(days: 61), at: at(day.adding(days: 61), 17, 0))
+        settings.dismissAutomatic(entry, on: day, at: at(day, 17, 0), rounded: true)
+        settings.dismissAutomatic(entry, on: day.adding(days: 61), at: at(day.adding(days: 61), 17, 0), rounded: true)
         XCTAssertTrue(settings.automaticDismissals(on: day).isEmpty)
         XCTAssertEqual(settings.automaticDismissals(on: day.adding(days: 61)).count, 1)
-        settings.dismissAutomatic(entry, on: day.adding(days: 61), at: at(day.adding(days: 61), 18, 0))
+        settings.dismissAutomatic(entry, on: day.adding(days: 61), at: at(day.adding(days: 61), 18, 0), rounded: true)
         XCTAssertEqual(settings.dismissedAutomatic.count, 1)
     }
 }

@@ -169,7 +169,8 @@ final class AppStore {
         var changed = false
         for record in records {
             for entry in LocationDay.deletedAutomatic(before: before[record.date], after: record) {
-                new.dismissAutomatic(entry, on: record.date, at: Date())
+                new.dismissAutomatic(entry, on: record.date, at: Date(),
+                                     rounded: settings.compliance?.documents(record.date) != true)
                 changed = true
             }
         }
