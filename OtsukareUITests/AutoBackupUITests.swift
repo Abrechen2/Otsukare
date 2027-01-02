@@ -83,6 +83,36 @@ final class AutoBackupUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["confirmedBackup"].exists)
     }
 
+    /// Cleaning old daily files removes plain files only; a folder with such a name (and its content) stays.
+    func testCleaningLeavesAFolderWithADailyName() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("otsukare-backup-\(UUID().uuidString)")
+        let lookalike = folder.appendingPathComponent("Otsukare-Sicherung-2020-01-01.json", isDirectory: true)
+        try FileManager.default.createDirectory(at: lookalike, withIntermediateDirectories: true)
+        try Data("mine".utf8).write(to: lookalike.appendingPathComponent("keep.txt"))
+        let oldFile = folder.appendingPathComponent("Otsukare-Sicherung-2020-01-02.json")
+        try Data("old".utf8).write(to: oldFile)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launchEnvironment = ["OTSUKARE_BACKUP_FOLDER": folder.path]
+        app.launch()
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        let today = formatter.string(from: Date())
+        app.dayRow("\(today)").tap()
+        XCTAssertTrue(app.enterDefaultWorkday())
+        app.buttons["Sichern"].tap()
+
+        let latest = folder.appendingPathComponent("Otsukare-Sicherung.json")
+        let deadline = Date().addingTimeInterval(15)
+        while FileManager.default.fileExists(atPath: oldFile.path) && Date() < deadline { usleep(250_000) }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: latest.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: oldFile.path), "an old plain daily file is cleaned")
+        XCTAssertEqual(try Data(contentsOf: lookalike.appendingPathComponent("keep.txt")), Data("mine".utf8),
+                       "the folder with a daily name and its content stay")
+    }
+
     func testChangeWritesBackupFiles() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("otsukare-backup-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

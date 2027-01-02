@@ -222,6 +222,30 @@ final class MonthCloseUITests: XCTestCase {
         return app
     }
 
+    /// Withdrawing a version whose file name was taken by another file removes only its own PDF, never the
+    /// other file.
+    func testWithdrawKeepsAForeignFileThatHadTheName() throws {
+        let shared = try folder("withdraw-taken")
+        let archive = shared.appendingPathComponent("Nachweise")
+        try FileManager.default.createDirectory(at: archive, withIntermediateDirectories: true)
+        let taken = archive.appendingPathComponent("Otsukare-Nachweis-\(Self.lastMonthKey)-v1.pdf")
+        try Data("other device".utf8).write(to: taken)
+        let app = launch(["OTSUKARE_BACKUP_FOLDER": shared.path])
+        openClose(app)
+        app.keepStatement()
+        let prefix = "Otsukare-Nachweis-\(Self.lastMonthKey)-v1-"
+        let ownFiles = { ((try? FileManager.default.contentsOfDirectory(atPath: archive.path)) ?? []).filter { $0.hasPrefix(prefix) } }
+        XCTAssertTrue(waitFor(timeout: 15) { !ownFiles().isEmpty }, "statement archived under a unique name")
+
+        XCTAssertTrue(reveal(app.buttons["withdrawStatement"], in: app))
+        app.buttons["withdrawStatement"].tap()
+        let confirm = app.buttons.matching(identifier: "confirmWithdraw").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(waitFor(timeout: 15) { ownFiles().isEmpty }, "the withdrawn PDF leaves the folder")
+        XCTAssertEqual(try Data(contentsOf: taken), Data("other device".utf8), "the other file is still there")
+    }
+
     /// A kept version can be taken back until it is sent; then the month is open again and the next one is version 1.
     func testWithdrawBeforeSendingButNotAfter() throws {
         let backup = try folder("backup")

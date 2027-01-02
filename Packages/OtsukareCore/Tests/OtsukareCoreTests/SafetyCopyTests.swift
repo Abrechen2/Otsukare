@@ -65,4 +65,16 @@ final class SafetyCopyTests: XCTestCase {
         XCTAssertEqual(impact.dayCount, 3)
         XCTAssertEqual(impact.statementCount, 0)
     }
+
+    func testAnAppWithSettingsButNoDaysStillHasSomethingToLose() {
+        var settings = Settings.default
+        settings.jobName = "Second job"
+        let snapshot = Snapshot(settings: settings, days: [])
+        XCTAssertFalse(BackupRotation.shouldWrite(snapshot), "the automatic backup guard looks at days only")
+        XCTAssertTrue(SafetyCopy.hasContent(snapshot), "a restore would replace these settings")
+    }
+
+    func testAFreshAppHasNothingToLose() {
+        XCTAssertFalse(SafetyCopy.hasContent(Snapshot(settings: .default, days: [])))
+    }
 }

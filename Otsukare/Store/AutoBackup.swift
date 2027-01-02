@@ -204,18 +204,25 @@ final class AutoBackup {
     }
 
     /// A withdrawn version leaves the archive too, and its name is free for the next version of that month.
+    /// Only the file this statement was written as goes: when its name was taken by another file, the PDF
+    /// lives under the unique name and the file at `name` belongs to someone else. A statement that was
+    /// never archived removes nothing.
     func forget(_ statement: MonthStatement) {
         let name = statement.fileName(extension: "pdf")
+        let fallback = statement.uniqueFileName(extension: "pdf")
+        let wasArchived = archivedNames.contains(name)
         archivedNames.remove(name)
         archiveErrors[name] = nil
         defaults.set(archivedNames.sorted(), forKey: Self.archivedKey)
-        guard isEnabled, let folder = try? resolveFolder() else { return }
+        guard wasArchived, isEnabled, let folder = try? resolveFolder() else { return }
         Task.detached(priority: .utility) {
             let access = folder.startAccessingSecurityScopedResource()
             defer { if access { folder.stopAccessingSecurityScopedResource() } }
             let archive = folder.appendingPathComponent(Self.archiveFolder)
+            let unique = archive.appendingPathComponent(fallback)
             let former = name.replacingOccurrences(of: "Otsukare-Nachweis-", with: Self.formerStatementPrefix)
-            for file in [name, former] {
+            let files = FileManager.default.fileExists(atPath: unique.path) ? [fallback] : [name, former]
+            for file in files {
                 try? FileManager.default.removeItem(at: archive.appendingPathComponent(file))
             }
         }
@@ -302,6 +309,9 @@ final class AutoBackup {
         }
         let names = try FileManager.default.contentsOfDirectory(atPath: folder.path)
         for name in BackupRotation.namesToDelete(existing: names, today: today) {
+            // Only plain files: a folder that happens to carry a daily name is somebody's data.
+            let values = try? folder.appendingPathComponent(name).resourceValues(forKeys: [.isRegularFileKey])
+            guard values?.isRegularFile == true else { continue }
             var coordinationError: NSError?
             coordinator.coordinate(writingItemAt: folder.appendingPathComponent(name), options: .forDeleting,
                                    error: &coordinationError) { url in

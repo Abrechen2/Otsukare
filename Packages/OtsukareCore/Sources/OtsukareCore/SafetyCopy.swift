@@ -25,6 +25,13 @@ public enum SafetyCopyError: Error, Equatable {
 /// A separate, verified copy of the data written right before a restore replaces it. It lives in
 /// a local folder of its own, so the automatic backup never overwrites it, and it expires.
 public enum SafetyCopy {
+    /// Whether a restore would replace anything: days, recorded changes, or settings that differ from a
+    /// fresh install (jobs, vacation anchors, statements, the documentation mode). Days alone are not
+    /// enough; an app with settings but no days loses them too.
+    public static func hasContent(_ snapshot: Snapshot) -> Bool {
+        !snapshot.days.isEmpty || !snapshot.changes.isEmpty || snapshot.settings != .default
+    }
+
     /// Days a copy is kept; an expired copy is deleted the next time copies are written or listed.
     public static let keepDays = 30
     private static let prefix = "Otsukare-Vor-Wiederherstellung-"

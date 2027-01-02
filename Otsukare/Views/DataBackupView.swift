@@ -208,7 +208,7 @@ struct DataBackupView: View {
 
     /// Writes and verifies a copy of the current state first; when that fails the restore waits for the user's decision.
     private func restoreWithSafetyCopy(_ snapshot: Snapshot) {
-        guard BackupRotation.shouldWrite(store.snapshot) else {
+        guard SafetyCopy.hasContent(store.snapshot) else {
             store.restore(snapshot) // nothing to lose: the app is empty
             return
         }
