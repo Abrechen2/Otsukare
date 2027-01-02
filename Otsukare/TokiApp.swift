@@ -19,7 +19,11 @@ struct OtsukareApp: App {
         let inMemory = false
         #endif
         do {
-            container = inMemory ? try AppPersistence.makeContainer(inMemory: true) : try AppPersistence.shared.get()
+            #if DEBUG
+            container = inMemory ? try AppPersistence.makeTestContainer() : try AppPersistence.shared.get()
+            #else
+            container = try AppPersistence.shared.get()
+            #endif
         } catch {
             fatalError("SwiftData store could not be opened: \(error)")
         }

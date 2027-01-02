@@ -368,6 +368,9 @@ public struct Settings: Codable, Hashable, Sendable {
     public var listRemarkInsteadOfBreak: Bool
     /// How the employer treats 24 and 31 December; nil = ordinary workdays.
     public var yearEndDays: YearEndDays?
+    /// Days whose automatic entries the user deleted, with the moment: the stays known then no longer
+    /// make an entry (see `LocationDay.undismissed`). Only the recent days are kept.
+    public var dismissedAutomatic: [DismissedAutomaticDay]
 
     public init(jobName: String, initialOvertimeSeconds: Int, anchor: VacationAnchor,
                 entitlementPerYear: Double, schedule: WeekSchedule, holidayRegion: HolidayRegion,
@@ -375,7 +378,9 @@ public struct Settings: Codable, Hashable, Sendable {
                 compliance: CompliancePolicy? = nil, scheduleChanges: [ScheduleChange] = [],
                 holidayOptions: HolidayOptions = HolidayOptions(), statements: [MonthStatement] = [],
                 presets: PresetSettings = PresetSettings(), blocks: BlockSettings = BlockSettings(),
-                statementDesign: StatementDesign = StatementDesign(), listRemarkInsteadOfBreak: Bool = false) {
+                statementDesign: StatementDesign = StatementDesign(), listRemarkInsteadOfBreak: Bool = false,
+                dismissedAutomatic: [DismissedAutomaticDay] = []) {
+        self.dismissedAutomatic = dismissedAutomatic
         self.listRemarkInsteadOfBreak = listRemarkInsteadOfBreak
         self.statementDesign = statementDesign
         self.blocks = blocks
@@ -397,7 +402,7 @@ public struct Settings: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case jobName, initialOvertimeSeconds, anchor, entitlementPerYear, schedule, holidayRegion, office, categories
         case compliance, scheduleChanges, holidayOptions, statements, presets, blocks, statementDesign, listRemarkInsteadOfBreak
-        case yearEndDays
+        case yearEndDays, dismissedAutomatic
     }
 
     /// Schedule of a day: the latest schedule change that started on or before it, else the base schedule.
@@ -425,6 +430,7 @@ public struct Settings: Codable, Hashable, Sendable {
         statementDesign = try c.decodeIfPresent(StatementDesign.self, forKey: .statementDesign) ?? StatementDesign()
         listRemarkInsteadOfBreak = try c.decodeIfPresent(Bool.self, forKey: .listRemarkInsteadOfBreak) ?? false
         yearEndDays = try c.decodeIfPresent(YearEndDays.self, forKey: .yearEndDays)
+        dismissedAutomatic = try c.decodeIfPresent([DismissedAutomaticDay].self, forKey: .dismissedAutomatic) ?? []
     }
 
     /// Later fields are written only when set, so settings that never used them stay unchanged.
@@ -447,6 +453,19 @@ public struct Settings: Codable, Hashable, Sendable {
         if statementDesign != StatementDesign() { try c.encode(statementDesign, forKey: .statementDesign) }
         if listRemarkInsteadOfBreak { try c.encode(true, forKey: .listRemarkInsteadOfBreak) }
         try c.encodeIfPresent(yearEndDays, forKey: .yearEndDays)
+        if !dismissedAutomatic.isEmpty { try c.encode(dismissedAutomatic, forKey: .dismissedAutomatic) }
+    }
+
+    /// The moment the user deleted the automatic entries of `date`, if they did.
+    public func automaticDismissed(on date: LocalDate) -> Date? {
+        dismissedAutomatic.first { $0.date == date }?.at
+    }
+
+    /// Remembers that the automatic entries of `date` were deleted at `time`. Days older than
+    /// `DismissedAutomaticDay.keepDays` are dropped: the stays behind them are gone as well.
+    public mutating func dismissAutomatic(on date: LocalDate, at time: Date) {
+        dismissedAutomatic.removeAll { $0.date == date || $0.date.days(until: date) > DismissedAutomaticDay.keepDays }
+        dismissedAutomatic.append(DismissedAutomaticDay(date: date, at: time))
     }
 
     public static let `default` = Settings(
@@ -457,6 +476,18 @@ public struct Settings: Codable, Hashable, Sendable {
         schedule: .standard,
         holidayRegion: .bavaria
     )
+}
+
+/// A day on which the user deleted the automatic entries, and when.
+public struct DismissedAutomaticDay: Codable, Hashable, Sendable {
+    public var date: LocalDate
+    public var at: Date
+    public static let keepDays = 60
+
+    public init(date: LocalDate, at: Date) {
+        self.date = date
+        self.at = at
+    }
 }
 
 public struct OfficeLocation: Codable, Hashable, Sendable {

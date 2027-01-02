@@ -140,30 +140,50 @@ final class AppStore {
         toastUndo = nil
     }
 
-    func save(_ record: DayRecord) {
+    /// `userEdit` is false for the app's own recomputation of automatic entries: dropping one there is
+    /// not a deletion by the user.
+    func save(_ record: DayRecord, userEdit: Bool = true) {
         // Marks of gaps that changed with the blocks are dropped ("keine Pause" belongs to one gap).
         let record = record.withoutStaleGapMarks(homeZone: homeZone)
         // A blank day counts no target, so it is not stored; this keeps it following the schedule.
         let isDefault = record.isBlank
         let before = days
+        let dismissed = userEdit ? settingsRememberingDeletedAutomatic([record], before: before) : nil
         if isDefault {
             days[record.date] = nil
         } else {
             days[record.date] = record
         }
+        if let dismissed { settings = dismissed }
         transaction {
             try write(record, delete: isDefault)
+            if let dismissed { try writeSettings(dismissed) }
             try journal([record], before: before)
         }
+    }
+
+    /// The settings with the days whose automatic entries `records` delete, or nil when none. The stays
+    /// behind a deleted entry must not bring it back at the next launch or recomputation.
+    private func settingsRememberingDeletedAutomatic(_ records: [DayRecord], before: [LocalDate: DayRecord]) -> Settings? {
+        var new = settings
+        var changed = false
+        for record in records where LocationDay.deletedAutomatic(before: before[record.date], after: record) {
+            new.dismissAutomatic(on: record.date, at: Date())
+            changed = true
+        }
+        return changed ? new : nil
     }
 
     /// Saves several days together, e.g. a stamp that ends after midnight and starts the next block.
     func save(_ records: [DayRecord]) {
         let records = records.map { $0.withoutStaleGapMarks(homeZone: homeZone) }
         let before = days
+        let dismissed = settingsRememberingDeletedAutomatic(records, before: before)
         for record in records { days[record.date] = record.isBlank ? nil : record }
+        if let dismissed { settings = dismissed }
         transaction {
             for record in records { try write(record, delete: record.isBlank) }
+            if let dismissed { try writeSettings(dismissed) }
             try journal(records, before: before)
         }
     }
@@ -403,7 +423,8 @@ final class AppStore {
 
     /// Hand-made entries win: a day with any manual entry is never changed automatically.
     private func applyLocation(on date: LocalDate, onlyWithStays: Bool = false) {
-        let visits = (try? context.fetch(FetchDescriptor<VisitModel>()))?.map(\.visit) ?? []
+        let visits = LocationDay.undismissed((try? context.fetch(FetchDescriptor<VisitModel>()))?.map(\.visit) ?? [],
+                                             on: date, dismissedAt: settings.automaticDismissed(on: date), calendar: .current)
         if onlyWithStays && !visits.contains(where: { LocalDate(date: $0.arrival, calendar: .current) == date }) {
             return
         }
@@ -432,7 +453,7 @@ final class AppStore {
             }
             record.entries.append(computed)
         }
-        save(record)
+        save(record, userEdit: false)
     }
 
     /// Documented days: exact blocks from the stays. Hand-made and confirmed entries still win; the
@@ -463,7 +484,7 @@ final class AppStore {
         }
         record.entries.removeAll { $0.isUnconfirmedAutomatic }
         record.entries.append(contentsOf: computed)
-        save(record)
+        save(record, userEdit: false)
     }
 
     /// Documentation mode: finished stays are kept for `visitRetentionDays` whole days (at least 8, so the

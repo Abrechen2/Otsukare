@@ -15,6 +15,21 @@ public struct Visit: Codable, Hashable, Sendable {
 /// start = first arrival, end = last departure, both rounded to 5 minutes; visits under one hour
 /// are ignored; odd results are kept but flagged as uncertain.
 public enum LocationDay {
+    /// The stays that may still make an entry on `date`: a day whose automatic entries the user deleted
+    /// ignores the stays that had begun by then; a stay that begins later is a new one.
+    public static func undismissed(_ visits: [Visit], on date: LocalDate, dismissedAt: Date?, calendar: Calendar) -> [Visit] {
+        guard let dismissedAt else { return visits }
+        return visits.filter { LocalDate(date: $0.arrival, calendar: calendar) != date || $0.arrival > dismissedAt }
+    }
+
+    /// True when `after` lacks an automatic entry `before` still had: the user deleted it. Confirming or
+    /// changing an entry keeps its id, and a recomputation is not a deletion (it does not pass through here).
+    public static func deletedAutomatic(before: DayRecord?, after: DayRecord) -> Bool {
+        guard let before else { return false }
+        let kept = Set(after.entries.map(\.id))
+        return before.entries.contains { $0.isUnconfirmedAutomatic && !kept.contains($0.id) }
+    }
+
     public static let minimumVisit: TimeInterval = 3600
     public static let rounding = 300
     static let longDay = 12 * 3600
