@@ -75,6 +75,9 @@ final class MonthSelectionUITests: XCTestCase {
         undo.tap()
         XCTAssertTrue(waitFor { !row.label.contains(QuickWorkdayUITests.times(day)) }, "undo empties the day again")
         startSelection(app)
+        // A toast at the bottom (the undo confirmation) takes the tap meant for a row down there.
+        let toast = app.descendants(matching: .any)["toast"]
+        if toast.exists { _ = toast.waitForNonExistence(timeout: 8) }
         row.tap()
         app.buttons["bookOffice"].tap()
         XCTAssertTrue(waitFor { row.label.contains(QuickWorkdayUITests.times(day)) })
