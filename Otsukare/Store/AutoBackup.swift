@@ -17,6 +17,9 @@ final class AutoBackup {
     private(set) var isWriting = false
     /// Statement files written to `Nachweise/` (remembered across launches).
     private(set) var archivedNames: Set<String>
+    private var writtenNames: [String: String]
+    /// Statements withdrawn while their PDF was still being written: the file is removed when the write ends.
+    private var withdrawnWhileWriting: Set<String> = []
     /// Why a statement file could not be written, by file name.
     private(set) var archiveErrors: [String: String] = [:]
     @ObservationIgnored private var archiving: Set<String> = []
@@ -30,6 +33,8 @@ final class AutoBackup {
     // The old "autoBackup.last" date could belong to any previously selected folder.
     private static let lastBackupKey = "autoBackup.confirmedInFolder"
     private static let archivedKey = "autoBackup.archived"
+    /// Statement file name → the file that was really written for it (its normal or its unique name).
+    private static let writtenKey = "autoBackup.archivedAs"
     nonisolated static let archiveFolder = "Nachweise"
     /// File name start of statements archived up to 1.0.3.
     nonisolated private static let formerStatementPrefix = "Toki-Nachweis-"
@@ -40,6 +45,7 @@ final class AutoBackup {
         archivedNames = Set((defaults.stringArray(forKey: Self.archivedKey) ?? []).map {
             $0.replacingOccurrences(of: Self.formerStatementPrefix, with: "Otsukare-Nachweis-")
         })
+        writtenNames = defaults.dictionary(forKey: Self.writtenKey) as? [String: String] ?? [:]
         guard isEnabled else { return }
         do {
             let folder = try resolveFolder()
@@ -79,10 +85,12 @@ final class AutoBackup {
     /// Switches the automatic backup off. Statements already written to the old folder stay recorded as
     /// archived (the files are still there); choosing a folder again resets that record.
     func disable() {
-        let archived = archivedNames
+        let archived = archivedNames, written = writtenNames
         resetSelection()
         archivedNames = archived
+        writtenNames = written
         defaults.set(archived.sorted(), forKey: Self.archivedKey)
+        defaults.set(written, forKey: Self.writtenKey)
         defaults.removeObject(forKey: Self.bookmarkKey)
         folderName = nil
     }
@@ -95,9 +103,12 @@ final class AutoBackup {
         lastError = nil
         accessLost = false
         archiving = []
+        withdrawnWhileWriting = []
         archiveErrors = [:]
         archivedNames = []
+        writtenNames = [:]
         defaults.removeObject(forKey: Self.archivedKey)
+        defaults.removeObject(forKey: Self.writtenKey)
     }
 
     /// Writes latest + today's file and removes daily files older than 30 days.
@@ -192,11 +203,22 @@ final class AutoBackup {
                 guard selection == self.selection else { return }
                 self.archiving.remove(name)
                 switch result {
-                case .success:
+                case .success(let written) where self.withdrawnWhileWriting.remove(name) != nil:
+                    // Withdrawn meanwhile: the file this write made goes, and the name stays unrecorded.
+                    Task.detached(priority: .utility) {
+                        let access = folder.startAccessingSecurityScopedResource()
+                        defer { if access { folder.stopAccessingSecurityScopedResource() } }
+                        try? FileManager.default.removeItem(
+                            at: folder.appendingPathComponent(Self.archiveFolder).appendingPathComponent(written))
+                    }
+                case .success(let written):
                     self.archivedNames.insert(name)
+                    self.writtenNames[name] = written
                     self.archiveErrors[name] = nil
                     self.defaults.set(self.archivedNames.sorted(), forKey: Self.archivedKey)
+                    self.defaults.set(self.writtenNames, forKey: Self.writtenKey)
                 case .failure(let error):
+                    self.withdrawnWhileWriting.remove(name)
                     self.archiveErrors[name] = error.localizedDescription
                 }
             }
@@ -204,27 +226,37 @@ final class AutoBackup {
     }
 
     /// A withdrawn version leaves the archive too, and its name is free for the next version of that month.
-    /// Only the file this statement was written as goes: when its name was taken by another file, the PDF
-    /// lives under the unique name and the file at `name` belongs to someone else. A statement that was
-    /// never archived removes nothing.
-    func forget(_ statement: MonthStatement) {
+    /// Only the file recorded when the PDF was archived goes, never a file picked by its name: another device's
+    /// PDF may hold the normal name. Returns the file that stays because it cannot be proved to be this
+    /// statement's (archived before the written name was recorded).
+    @discardableResult
+    func forget(_ statement: MonthStatement) -> String? {
         let name = statement.fileName(extension: "pdf")
-        let fallback = statement.uniqueFileName(extension: "pdf")
-        let wasArchived = archivedNames.contains(name)
+        let unique = statement.uniqueFileName(extension: "pdf")
+        let wasArchived = archivedNames.contains(name), written = writtenNames[name]
+        if archiving.contains(name) { withdrawnWhileWriting.insert(name) }
         archivedNames.remove(name)
+        writtenNames[name] = nil
         archiveErrors[name] = nil
         defaults.set(archivedNames.sorted(), forKey: Self.archivedKey)
-        guard wasArchived, isEnabled, let folder = try? resolveFolder() else { return }
-        Task.detached(priority: .utility) {
-            let access = folder.startAccessingSecurityScopedResource()
-            defer { if access { folder.stopAccessingSecurityScopedResource() } }
-            let archive = folder.appendingPathComponent(Self.archiveFolder)
-            let unique = archive.appendingPathComponent(fallback)
-            let former = name.replacingOccurrences(of: "Otsukare-Nachweis-", with: Self.formerStatementPrefix)
-            let files = FileManager.default.fileExists(atPath: unique.path) ? [fallback] : [name, former]
-            for file in files {
+        defaults.set(writtenNames, forKey: Self.writtenKey)
+        guard wasArchived, isEnabled, let folder = try? resolveFolder() else { return nil }
+        let access = folder.startAccessingSecurityScopedResource()
+        defer { if access { folder.stopAccessingSecurityScopedResource() } }
+        let archive = folder.appendingPathComponent(Self.archiveFolder)
+        let plan = ArchiveForget.plan(name: name, unique: unique, written: written, wasArchived: wasArchived) {
+            FileManager.default.fileExists(atPath: archive.appendingPathComponent($0).path)
+        }
+        switch plan {
+        case .remove(let file):
+            Task.detached(priority: .utility) {
+                let access = folder.startAccessingSecurityScopedResource()
+                defer { if access { folder.stopAccessingSecurityScopedResource() } }
                 try? FileManager.default.removeItem(at: archive.appendingPathComponent(file))
             }
+            return nil
+        case .keep(let file): return file
+        case .nothing: return nil
         }
     }
 
@@ -250,7 +282,8 @@ final class AutoBackup {
     /// Never replaces a file. When `name` is taken by a different file (another device, a restore),
     /// the PDF goes under `fallback`, which adds the creation time; an existing fallback file or
     /// identical content counts as written.
-    nonisolated private static func writeStatement(_ data: Data, name: String, fallback: String, to folder: URL) throws {
+    /// Returns the name of the file that now holds the PDF.
+    nonisolated private static func writeStatement(_ data: Data, name: String, fallback: String, to folder: URL) throws -> String {
         guard folder.startAccessingSecurityScopedResource() else {
             throw CocoaError(.fileReadNoPermission)
         }
@@ -263,10 +296,10 @@ final class AutoBackup {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         var target = directory.appendingPathComponent(name)
         if FileManager.default.fileExists(atPath: target.path) {
-            if FileManager.default.contents(atPath: target.path) == data { return }
+            if FileManager.default.contents(atPath: target.path) == data { return name }
             target = directory.appendingPathComponent(fallback)
             // Revision and creation minute identify the statement: this one is archived already.
-            if FileManager.default.fileExists(atPath: target.path) { return }
+            if FileManager.default.fileExists(atPath: target.path) { return fallback }
         }
         var coordinationError: NSError?
         var writeError: Error?
@@ -274,6 +307,7 @@ final class AutoBackup {
             do { try data.write(to: url, options: .withoutOverwriting) } catch { writeError = error }
         }
         if let error = coordinationError ?? writeError { throw error }
+        return target.lastPathComponent
     }
 
     private func resolveFolder() throws -> URL {

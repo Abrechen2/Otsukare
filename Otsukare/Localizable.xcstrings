@@ -9590,6 +9590,17 @@
           }
         }
       }
+    },
+    "Die Datei %@ bleibt im Sicherungsordner: Sie lässt sich nicht sicher dieser Version zuordnen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file %@ stays in the backup folder: it cannot be matched to this version with certainty."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

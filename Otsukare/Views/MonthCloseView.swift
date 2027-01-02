@@ -55,7 +55,9 @@ struct MonthCloseView: View {
         .confirmationDialog(String(localized: "Version \(latest?.revision ?? 0) zurücknehmen?"), isPresented: $confirmWithdraw,
                             titleVisibility: .visible) {
             Button("Zurücknehmen", role: .destructive) {
-                if let removed = store.withdrawLatest(of: month) { autoBackup.forget(removed) }
+                if let removed = store.withdrawLatest(of: month), let kept = autoBackup.forget(removed) {
+                    store.showToast(String(localized: "Die Datei \(kept) bleibt im Sicherungsordner: Sie lässt sich nicht sicher dieser Version zuordnen."))
+                }
                 files = nil
             }
             .accessibilityIdentifier("confirmWithdraw")

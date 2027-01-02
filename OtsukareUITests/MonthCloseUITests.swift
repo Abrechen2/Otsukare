@@ -246,6 +246,32 @@ final class MonthCloseUITests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: taken), Data("other device".utf8), "the other file is still there")
     }
 
+    /// The unique copy is gone (iCloud moved it out, or the user deleted it) and another device's file holds
+    /// the normal name: withdrawing must not fall back to deleting that file.
+    func testWithdrawWithMissingUniqueFileLeavesTheForeignFile() throws {
+        let shared = try folder("withdraw-missing")
+        let archive = shared.appendingPathComponent("Nachweise")
+        try FileManager.default.createDirectory(at: archive, withIntermediateDirectories: true)
+        let taken = archive.appendingPathComponent("Otsukare-Nachweis-\(Self.lastMonthKey)-v1.pdf")
+        try Data("other device".utf8).write(to: taken)
+        let app = launch(["OTSUKARE_BACKUP_FOLDER": shared.path])
+        openClose(app)
+        app.keepStatement()
+        let prefix = "Otsukare-Nachweis-\(Self.lastMonthKey)-v1-"
+        let ownFiles = { ((try? FileManager.default.contentsOfDirectory(atPath: archive.path)) ?? []).filter { $0.hasPrefix(prefix) } }
+        XCTAssertTrue(waitFor(timeout: 15) { !ownFiles().isEmpty })
+        for file in ownFiles() { try FileManager.default.removeItem(at: archive.appendingPathComponent(file)) }
+
+        XCTAssertTrue(reveal(app.buttons["withdrawStatement"], in: app))
+        app.buttons["withdrawStatement"].tap()
+        let confirm = app.buttons.matching(identifier: "confirmWithdraw").firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(app.buttons["createStatement"].waitForExistence(timeout: 5), "withdrawn")
+        sleep(2) // a wrong delete would be asynchronous
+        XCTAssertEqual(try Data(contentsOf: taken), Data("other device".utf8), "the foreign file is still there")
+    }
+
     /// A kept version can be taken back until it is sent; then the month is open again and the next one is version 1.
     func testWithdrawBeforeSendingButNotAfter() throws {
         let backup = try folder("backup")
