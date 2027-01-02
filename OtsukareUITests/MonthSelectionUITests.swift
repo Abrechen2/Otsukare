@@ -59,7 +59,6 @@ final class MonthSelectionUITests: XCTestCase {
         let row = app.dayRow("\(QuickWorkdayUITests.iso(day))")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         startSelection(app)
-        scrollIntoView(row, in: app)
         let today = app.dayRow("\(QuickWorkdayUITests.iso(Date()))")
         if today.exists { XCTAssertFalse(today.isEnabled, "work cannot be confirmed in advance") }
         row.tap()
@@ -76,8 +75,7 @@ final class MonthSelectionUITests: XCTestCase {
         undo.tap()
         XCTAssertTrue(waitFor { !row.label.contains(QuickWorkdayUITests.times(day)) }, "undo empties the day again")
         startSelection(app)
-        scrollIntoView(row, in: app)
-        tickRow(row)
+        row.tap()
         app.buttons["bookOffice"].tap()
         XCTAssertTrue(waitFor { row.label.contains(QuickWorkdayUITests.times(day)) })
 
@@ -93,31 +91,14 @@ final class MonthSelectionUITests: XCTestCase {
         return condition()
     }
 
-    /// The latest Monday–Friday before today that is not a fixed-date holiday.
+    /// The latest Monday–Friday at least three days before today that is no fixed-date holiday. Not the
+    /// day before today: at the end of a month that row sits under the selection bar and cannot be ticked.
     private static var pastWeekday: Date {
-        var day = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
+        var day = Calendar.current.date(byAdding: .day, value: -3, to: Date())!
         while !(2...6).contains(Calendar.current.component(.weekday, from: day)) || QuickWorkdayUITests.isFixedHoliday(day) {
             day = Calendar.current.date(byAdding: .day, value: -1, to: day)!
         }
         return day
-    }
-
-    /// The last day of a month sits at the bottom of the list, under the selection bar: scroll until it can be tapped.
-    private func scrollIntoView(_ row: XCUIElement, in app: XCUIApplication) {
-        var tries = 0
-        while !row.isHittable && tries < 4 {
-            app.swipeUp()
-            tries += 1
-        }
-    }
-
-    /// Ticks a day. The last day of a month can sit under the selection bar, so the tap moves up the row
-    /// from the middle to its top edge until the day is ticked.
-    private func tickRow(_ row: XCUIElement) {
-        for offset in [0.5, 0.3, 0.15, 0.05] {
-            row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: offset)).tap()
-            if row.isSelected { return }
-        }
     }
 
     private func startSelection(_ app: XCUIApplication) {
