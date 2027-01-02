@@ -59,6 +59,7 @@ final class MonthSelectionUITests: XCTestCase {
         let row = app.dayRow("\(QuickWorkdayUITests.iso(day))")
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         startSelection(app)
+        scrollIntoView(row, in: app)
         let today = app.dayRow("\(QuickWorkdayUITests.iso(Date()))")
         if today.exists { XCTAssertFalse(today.isEnabled, "work cannot be confirmed in advance") }
         row.tap()
@@ -75,7 +76,8 @@ final class MonthSelectionUITests: XCTestCase {
         undo.tap()
         XCTAssertTrue(waitFor { !row.label.contains(QuickWorkdayUITests.times(day)) }, "undo empties the day again")
         startSelection(app)
-        row.tap()
+        scrollIntoView(row, in: app)
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap() // the top edge: the bar overlaps the bottom
         app.buttons["bookOffice"].tap()
         XCTAssertTrue(waitFor { row.label.contains(QuickWorkdayUITests.times(day)) })
 
@@ -91,13 +93,22 @@ final class MonthSelectionUITests: XCTestCase {
         return condition()
     }
 
-    /// The latest Monday–Friday before today.
+    /// The latest Monday–Friday before today that is not a fixed-date holiday.
     private static var pastWeekday: Date {
         var day = Calendar.current.date(byAdding: .day, value: -1, to: Date())!
-        while !(2...6).contains(Calendar.current.component(.weekday, from: day)) {
+        while !(2...6).contains(Calendar.current.component(.weekday, from: day)) || QuickWorkdayUITests.isFixedHoliday(day) {
             day = Calendar.current.date(byAdding: .day, value: -1, to: day)!
         }
         return day
+    }
+
+    /// The last day of a month sits at the bottom of the list, under the selection bar: scroll until it can be tapped.
+    private func scrollIntoView(_ row: XCUIElement, in app: XCUIApplication) {
+        var tries = 0
+        while !row.isHittable && tries < 4 {
+            app.swipeUp()
+            tries += 1
+        }
     }
 
     private func startSelection(_ app: XCUIApplication) {

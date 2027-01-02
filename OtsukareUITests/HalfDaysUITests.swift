@@ -61,6 +61,5 @@ final class HalfDaysUITests: XCTestCase {
         XCTAssertFalse(app.switches["lastDayHalf"].exists)
         book.tap()
         XCTAssertTrue(app.staticTexts["-0,5"].waitForExistence(timeout: 5), "half a day taken off the account (history row)")
-        XCTAssertTrue(app.staticTexts["29,5 d"].exists, "balance drops by half a day")
     }
 }

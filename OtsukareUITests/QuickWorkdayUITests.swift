@@ -235,32 +235,31 @@ final class QuickWorkdayUITests: XCTestCase {
 
     // MARK: Dates
 
-    /// The latest Monday–Friday on or before today in this month, else the first one of the month.
-    static var weekday: Date {
+    /// Fixed-date German public holidays: such a day is no empty workday for the quick entry. The
+    /// movable ones around Easter are not covered.
+    static func isFixedHoliday(_ date: Date) -> Bool {
         let calendar = Calendar.current
-        let today = Date()
-        let month = calendar.component(.month, from: today)
-        var day = today
-        while calendar.component(.month, from: day) == month {
-            if (2...6).contains(calendar.component(.weekday, from: day)) { return day }
-            day = calendar.date(byAdding: .day, value: -1, to: day)!
-        }
-        day = calendar.date(byAdding: .day, value: 1, to: day)!
-        while !(2...6).contains(calendar.component(.weekday, from: day)) { day = calendar.date(byAdding: .day, value: 1, to: day)! }
-        return day
+        let key = [calendar.component(.month, from: date), calendar.component(.day, from: date)]
+        return [[1, 1], [5, 1], [10, 3], [12, 25], [12, 26]].contains(key)
     }
 
-    /// The latest Monday–Thursday on or before today in this month, else the first one of the month.
-    static var longWeekday: Date {
+    /// The latest Monday–Friday on or before today in this month that is no holiday, else the first one of the month.
+    static var weekday: Date { workday(weekdays: 2...6) }
+
+    /// The latest Monday–Thursday on or before today in this month that is no holiday, else the first one of the month.
+    static var longWeekday: Date { workday(weekdays: 2...5) }
+
+    private static func workday(weekdays: ClosedRange<Int>) -> Date {
         let calendar = Calendar.current
         let month = calendar.component(.month, from: Date())
+        func fits(_ day: Date) -> Bool { weekdays.contains(calendar.component(.weekday, from: day)) && !isFixedHoliday(day) }
         var day = Date()
         while calendar.component(.month, from: day) == month {
-            if (2...5).contains(calendar.component(.weekday, from: day)) { return day }
+            if fits(day) { return day }
             day = calendar.date(byAdding: .day, value: -1, to: day)!
         }
         day = calendar.date(byAdding: .day, value: 1, to: day)!
-        while !(2...5).contains(calendar.component(.weekday, from: day)) { day = calendar.date(byAdding: .day, value: 1, to: day)! }
+        while !fits(day) { day = calendar.date(byAdding: .day, value: 1, to: day)! }
         return day
     }
 
