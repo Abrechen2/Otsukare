@@ -78,7 +78,9 @@ final class MonthSelectionUITests: XCTestCase {
         // A toast at the bottom (the undo confirmation) takes the tap meant for a row down there.
         let toast = app.descendants(matching: .any)["toast"]
         if toast.exists { _ = toast.waitForNonExistence(timeout: 8) }
+        scrollClearOfBar(row, in: app)
         row.tap()
+        XCTAssertTrue(waitFor { row.isSelected })
         app.buttons["bookOffice"].tap()
         XCTAssertTrue(waitFor { row.label.contains(QuickWorkdayUITests.times(day)) })
 
@@ -150,6 +152,12 @@ final class MonthSelectionUITests: XCTestCase {
             day = Calendar.current.date(byAdding: .day, value: -1, to: day)!
         }
         return day
+    }
+
+    /// A row that sits where the selection bar floats takes no tap (the bar gets it): scroll it clear.
+    private func scrollClearOfBar(_ row: XCUIElement, in app: XCUIApplication) {
+        let bar = app.staticTexts["selectionCount"]
+        for _ in 0..<4 where row.frame.maxY > bar.frame.minY { app.swipeUp() }
     }
 
     private func startSelection(_ app: XCUIApplication) {
