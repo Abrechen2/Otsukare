@@ -43,25 +43,25 @@ extension LocationDay {
                                   zone: calendar.timeZone, stale: stale, place: place)
             if !absences.isEmpty { entry.details?.gaps = absences }
             return [withAutoBreak(entry, preferred: rules.autoBreakStartSeconds, longestAbsence: longestAbsence,
-                                  gaps: absences)]
+                                  gaps: absences, limits: rules.limits)]
         case .eachStay:
             let entries = stays.map {
                 makeEntry(start: $0.start, end: $0.end, arrival: $0.arrival, zone: calendar.timeZone, stale: stale, place: place)
             }
-            return withDayAutoBreak(entries, preferred: rules.autoBreakStartSeconds)
+            return withDayAutoBreak(entries, preferred: rules.autoBreakStartSeconds, limits: rules.limits)
         }
     }
 
     /// Each stay its own block: the break need follows the day's total work. Absences of at least
     /// 15 min count as break parts; what is still missing goes on the stay containing the preferred
     /// start, else on the longest stay. Nothing while a stay is still open.
-    private static func withDayAutoBreak(_ entries: [TimeEntry], preferred: Int?) -> [TimeEntry] {
+    private static func withDayAutoBreak(_ entries: [TimeEntry], preferred: Int?, limits: LegalLimits) -> [TimeEntry] {
         guard let preferred, !entries.isEmpty, entries.allSatisfy({ $0.endSeconds != nil }) else { return entries }
         let work = entries.reduce(0) { $0 + duration($1) }
-        let required = work > ComplianceCheck.nineHours ? 2700 : (work > ComplianceCheck.sixHours ? 1800 : 0)
+        let required = limits.requiredBreak(forWork: work)
         let absences = zip(entries, entries.dropFirst())
             .map { ($1.startSeconds ?? 0) - ($0.endSeconds ?? 0) }
-            .filter { $0 >= ComplianceCheck.minimumBreakPart }
+            .filter { $0 >= limits.minimumBreakPart }
             .reduce(0, +)
         guard required > absences else { return entries }
         let containing = entries.indices.first {
@@ -69,7 +69,7 @@ extension LocationDay {
         }
         guard let index = containing ?? entries.indices.max(by: { duration(entries[$0]) < duration(entries[$1]) }),
               let start = entries[index].startSeconds, let end = entries[index].endSeconds else { return entries }
-        let length = min(max(required - absences, ComplianceCheck.minimumBreakPart), end - start)
+        let length = min(max(required - absences, limits.minimumBreakPart), end - start)
         let breakStart = max(start, min(preferred, end - length))
         var result = entries
         result[index].setBreaks([BreakInterval(startSeconds: breakStart, endSeconds: breakStart + length,
@@ -102,9 +102,9 @@ extension LocationDay {
     /// day is at least as long as the required break. A break never shares time with an absence
     /// (answered as a pause it would count twice): it is moved next to it, else shrunk or dropped.
     private static func withAutoBreak(_ entry: TimeEntry, preferred: Int?, longestAbsence: Int,
-                                      gaps: [StayGap]) -> TimeEntry {
+                                      gaps: [StayGap], limits: LegalLimits) -> TimeEntry {
         guard let preferred, let start = entry.startSeconds, let end = entry.endSeconds else { return entry }
-        let breaks = AutoBreak.breaks(start: start, end: end, preferredStart: preferred)
+        let breaks = AutoBreak.breaks(start: start, end: end, preferredStart: preferred, limits: limits)
         let required = breaks.reduce(0) { $0 + $1.seconds }
         guard required > 0, longestAbsence < required else { return entry }
         let busy = gaps.map { ($0.startSeconds, $0.endSeconds) }

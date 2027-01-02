@@ -18,6 +18,7 @@ final class FindingsUITests: XCTestCase {
         let title = app.staticTexts["monthTitle"]
         XCTAssertTrue(title.exists && title.isHittable, "the month name stays next to the badge")
         XCTAssertEqual(title.label, Self.monthTitle(Date()))
+        app.buttons["monthDetails"].tap() // the details, with the average, are folded by default
         XCTAssertTrue(app.descendants(matching: .any)["average24Weeks"].exists, "24-week average tile")
         reveal(row, in: app)
         row.tap()

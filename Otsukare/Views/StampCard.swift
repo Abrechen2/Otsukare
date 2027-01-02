@@ -160,7 +160,8 @@ private struct RunningStampView: View {
               let preferred = store.autoBreakStart else { return nil }
         let start = Timeline.seconds(of: running.since, on: LocalDate(date: running.since, calendar: .current), zone: .current)
         let now = start + max(0, Int(Date().timeIntervalSince(running.since)))
-        let breaks = AutoBreak.breaks(start: start, end: max(now, start + 6 * 3600 + 1800), preferredStart: preferred)
+        let limits = store.currentRules.limits
+        let breaks = AutoBreak.breaks(start: start, end: max(now, start + limits.firstBreakOver + 1800), preferredStart: preferred, limits: limits)
         guard !breaks.isEmpty else { return nil }
         return breaks.map { "\(HoursFormat.clock($0.startSeconds))–\(HoursFormat.clock($0.endSeconds))" }
             .joined(separator: ", ")

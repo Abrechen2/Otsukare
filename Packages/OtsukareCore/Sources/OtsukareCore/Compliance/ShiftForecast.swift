@@ -7,14 +7,15 @@ public struct ShiftForecast: Sendable {
     public let automatic: [BreakInterval]
     public let remainingBreak: Int
 
-    public init?(account: DayAccount, start: Int, now: Int, taken: Int, automaticStart: Int?) {
+    public init?(account: DayAccount, start: Int, now: Int, taken: Int, automaticStart: Int?,
+                 limits: LegalLimits = ComplianceRules().limits) {
         guard account.targetSeconds > 0, now >= start, account.creditSeconds == account.workSeconds else { return nil }
         targetSeconds = account.targetSeconds
-        let needed = WeekSchedule.legalBreakSeconds(forTarget: account.targetSeconds)
+        let needed = limits.requiredBreak(forWork: account.targetSeconds)
         let outstanding = max(0, needed - taken)
         let projected = now + max(0, account.targetSeconds - account.workSeconds) + outstanding
         let intervals = automaticStart.map {
-            AutoBreak.breaks(start: start, end: projected, preferredStart: $0)
+            AutoBreak.breaks(start: start, end: projected, preferredStart: $0, limits: limits)
         } ?? []
         automatic = intervals
         let elapsed = intervals.reduce(0) { $0 + max(0, min(now, $1.endSeconds) - $1.startSeconds) }

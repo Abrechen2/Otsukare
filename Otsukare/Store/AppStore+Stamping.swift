@@ -28,7 +28,8 @@ extension AppStore {
               }) else { return nil }
         return ShiftForecast(account: account(record), start: start, now: now,
                              taken: record.entries.reduce(0) { $0 + $1.breakSeconds },
-                             automaticStart: hasStampedBreakToday ? nil : autoBreakStart)
+                             automaticStart: hasStampedBreakToday ? nil : autoBreakStart,
+                             limits: rules(on: open.date).limits)
     }
 
     /// True when the stamped blocks of the day already have a break (stamped or going on); the
@@ -101,7 +102,7 @@ extension AppStore {
         if breakFree, entry.kind == .work, entry.details?.isBusinessMeal != true,
            let preferred = settings.compliance?.version(on: open.date)?.rules.autoBreakStartSeconds,
            let start = entry.startSeconds, let end = entry.endSeconds {
-            added = AutoBreak.breaks(start: start, end: end, preferredStart: preferred)
+            added = AutoBreak.breaks(start: start, end: end, preferredStart: preferred, limits: rules(on: open.date).limits)
             if !added.isEmpty { entry.setBreaks(added) }
         }
         record.entries[open.index] = entry
