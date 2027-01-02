@@ -35,6 +35,26 @@ final class StampUITests: XCTestCase {
         XCTAssertEqual(blocks.count, 2, "work block and travel block in today's row")
     }
 
+    /// The card, the day's row and the forecast name the same start minute. The stamp is made in the
+    /// second half of a minute, where cutting the seconds and rounding them differ.
+    func testCardAndRowShowTheSameStartMinute() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launchEnvironment = ["OTSUKARE_COMPLIANCE": "1"]
+        app.launch()
+        let stampIn = app.buttons["stampIn"]
+        XCTAssertTrue(stampIn.waitForExistence(timeout: 5))
+        let second = Calendar.current.component(.second, from: Date())
+        if second < 35 || second > 55 { sleep(UInt32((35 - second + 60) % 60)) }
+        stampIn.tap()
+        let since = shows(app, "seit ")
+        XCTAssertTrue(since.waitForExistence(timeout: 5))
+        let card = since.label.components(separatedBy: "seit ").last?.prefix(5) ?? ""
+        let row = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]{2}:[0-9]{2}–\\?$")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertEqual(String(card), String(row.label.prefix(5)), "card \(since.label) vs row \(row.label)")
+    }
+
     private func snapshot(_ app: XCUIApplication, _ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] else { return }
         try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))

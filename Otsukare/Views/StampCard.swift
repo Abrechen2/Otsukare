@@ -13,7 +13,8 @@ struct StampCard: View {
                     .lineLimit(1).minimumScaleFactor(0.8)
                 Spacer()
                 if let running = store.runningStamp {
-                    Text("seit \(running.since.formatted(.dateTime.hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits)))")
+                    // Rounded like the day's row and the forecast, so all three name the same minute.
+                    Text("seit \(HoursFormat.clock(Timeline.seconds(of: running.since, on: LocalDate(date: running.since, calendar: .current), zone: .current)))")
                         .font(.footnote).foregroundStyle(Theme.secondaryText)
                 }
                 Text(Self.zoneName).font(.caption).foregroundStyle(Theme.secondaryText)
